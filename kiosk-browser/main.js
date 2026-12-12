@@ -9,12 +9,35 @@ const arg = (name, fallback = '') => {
 
 const targetURL = arg('url', 'about:blank');
 const slot = Number(arg('slot', '1')) || 1;
+const rotation = arg('rotation', 'normal').toLowerCase();
 const killKey = process.env.KIOSK_KILL_KEY || 'C';
 let win;
 let reloadTimer;
 
 function isCrashPage(url) {
   return !url || url.startsWith('chrome-error://') || url.startsWith('devtools://devtools/bundled/');
+}
+
+function applyRotation() {
+  const degrees = { right: 90, left: -90, inverted: 180 }[rotation];
+  if (!degrees) return;
+  // The rotation comes from the screen configuration, never from the
+  // screen-position setting. This keeps browser content oriented correctly
+  // when the compositor does not expose a rotated Electron display bounds.
+  const css = `
+    html, body { overflow: hidden !important; }
+    body {
+      position: absolute !important;
+      width: 100vh !important;
+      height: 100vw !important;
+      top: 50% !important;
+      left: 50% !important;
+      margin: 0 !important;
+      transform: translate(-50%, -50%) rotate(${degrees}deg) !important;
+      transform-origin: center center !important;
+    }
+  `;
+  win.webContents.insertCSS(css).catch(() => {});
 }
 
 function createWindow() {
@@ -47,6 +70,7 @@ function createWindow() {
   win.webContents.on('did-navigate', (_event, url) => {
     if (isCrashPage(url)) scheduleReload(true);
   });
+  win.webContents.on('did-finish-load', applyRotation);
   win.loadURL(targetURL).catch(() => scheduleReload(true));
 }
 
