@@ -25,8 +25,7 @@ function applyRotation() {
   const bounds = win.getContentBounds();
   const quarterTurn = Math.abs(degrees) === 90;
   const scale = quarterTurn ? Math.min(bounds.width / bounds.height, bounds.height / bounds.width) : 1;
-  const zoomMultiplier = Number(process.env.KIOSK_BROWSER_ZOOM || '2');
-  win.webContents.setZoomFactor(quarterTurn ? (1 / scale) * zoomMultiplier : 1);
+  win.webContents.setZoomFactor(quarterTurn ? 1 / scale : 1);
   // The rotation comes from the screen configuration, never from the
   // screen-position setting. This keeps browser content oriented correctly
   // when the compositor does not expose a rotated Electron display bounds.
