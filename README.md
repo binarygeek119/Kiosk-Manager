@@ -64,6 +64,8 @@ Uninstall:
 curl -fsSL https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/uninstall-kiosk.sh | sudo bash
 ```
 
+The installer includes a bundled Electron/Chromium kiosk browser, so Google Chrome or Chromium does not need to be installed separately. The browser runtime is downloaded for the host architecture and launched only for screens added on the **Screens** page. To install server-only mode without the browser runtime, set `KIOSK_BROWSER_SKIP_DOWNLOAD=1` before running the installer.
+
 ## Quick Install
 
 On the Ubuntu machine:
