@@ -122,6 +122,13 @@ func SetSetting(key, value string) {
 	DB.Exec(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)
 }
 
+func RegisterPlugin(name, version, repository, manifestJSON string) error {
+	_, err := DB.Exec(`INSERT INTO plugins (name, version, repository, manifest_json) VALUES (?, ?, ?, ?)
+		ON CONFLICT(name) DO UPDATE SET version=excluded.version, repository=excluded.repository, manifest_json=excluded.manifest_json, enabled=1, updated_at=CURRENT_TIMESTAMP`,
+		name, version, repository, manifestJSON)
+	return err
+}
+
 func Info() string {
 	return fmt.Sprintf("db ok")
 }

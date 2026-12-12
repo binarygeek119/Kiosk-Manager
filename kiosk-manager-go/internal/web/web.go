@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"embed"
 	"html/template"
 	"net/http"
@@ -55,6 +56,7 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/displays", guard(displaysHandler))
 	mux.HandleFunc("/plugins", guard(pluginsHandler))
 	mux.HandleFunc("/store", guard(storeHandler))
+	mux.HandleFunc("/store/install", guard(storeInstallHandler))
 	mux.HandleFunc("/updates", guard(updatesHandler))
 	mux.HandleFunc("/updates/system", guard(updatesSystemHandler))
 	mux.HandleFunc("/updates/self", guard(updatesSelfHandler))
@@ -242,6 +244,40 @@ func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
 	rot := r.FormValue("rotation")
 	displays.Apply(out, mode, rot)
 	http.Redirect(w, r, "/screens", http.StatusSeeOther)
+}
+
+func storeInstallHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	r.ParseForm()
+	name := r.FormValue("name")
+	downloadURL := r.FormValue("downloadUrl")
+	repository := r.FormValue("repository")
+	if name == "" || downloadURL == "" {
+		http.Redirect(w, r, "/store", http.StatusSeeOther)
+		return
+	}
+	if err := plugins.Install(name, downloadURL, repository); err != nil {
+		http.Redirect(w, r, "/store", http.StatusSeeOther)
+		return
+	}
+	// read manifest
+	pluginDir := "/var/lib/kiosk-manager/plugins"
+	if v := os.Getenv("KIOSK_PLUGIN_DIR"); v != "" {
+		pluginDir = v
+	}
+	manifestBytes, _ := os.ReadFile(pluginDir + "/" + name + "/manifest.json")
+	var manifest map[string]any
+	json.Unmarshal(manifestBytes, &manifest)
+	version := ""
+	if v, ok := manifest["version"].(string); ok {
+		version = v
+	}
+	manifestStr := string(manifestBytes)
+	db.RegisterPlugin(name, version, repository, manifestStr)
+	http.Redirect(w, r, "/plugins", http.StatusSeeOther)
 }
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {
