@@ -80,6 +80,7 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/displays/save", guard(displaysSaveHandler))
 	mux.HandleFunc("/displays/stop", guard(displaysStopHandler))
 	mux.HandleFunc("/plugins", guard(pluginsHandler))
+	mux.HandleFunc("/plugins/action", guard(pluginActionHandler))
 	mux.HandleFunc("/plugins/{name}", guard(pluginUIHandler))
 	mux.HandleFunc("/plugins/{name}/proxy/{path...}", guard(pluginProxyHandler))
 	mux.HandleFunc("/store", guard(storeHandler))
@@ -154,7 +155,24 @@ func displaysHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func pluginsHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "page.html", map[string]any{"Content": "page_content", "Title": "Plugins", "User": username(r)})
+	installed := db.ListInstalledPlugins()
+	type pluginView struct {
+		db.InstalledPlugin
+		Enabled bool
+		Running bool
+		Status  string
+	}
+	views := make([]pluginView, 0, len(installed))
+	for _, plugin := range installed {
+		enabled := plugin.Enabled
+		running := kmplugins.IsRunning(plugin.Name)
+		status := "Stopped"
+		if running {
+			status = "Running"
+		}
+		views = append(views, pluginView{InstalledPlugin: plugin, Enabled: enabled, Running: running, Status: status})
+	}
+	Render(w, "plugins.html", map[string]any{"Content": "plugins_content", "Title": "Plugins", "User": username(r), "Plugins": views})
 }
 
 func storeHandler(w http.ResponseWriter, r *http.Request) {
@@ -507,6 +525,32 @@ func pluginUIHandler(w http.ResponseWriter, r *http.Request) {
 func pluginProxyHandler(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
 	kmplugins.ProxyPlugin(w, r, name)
+}
+
+func pluginActionHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	r.ParseForm()
+	name, action := r.FormValue("name"), r.FormValue("action")
+	switch action {
+	case "start":
+		kmplugins.StartPlugin(name)
+	case "stop":
+		kmplugins.StopPlugin(name)
+	case "restart":
+		kmplugins.RestartPlugin(name)
+	case "enable":
+		db.SetPluginEnabled(name, true)
+		kmplugins.StartPlugin(name)
+	case "disable":
+		db.SetPluginEnabled(name, false)
+		kmplugins.StopPlugin(name)
+	case "uninstall":
+		kmplugins.Uninstall(name)
+	}
+	http.Redirect(w, r, "/plugins", http.StatusSeeOther)
 }
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {

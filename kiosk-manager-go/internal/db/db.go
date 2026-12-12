@@ -214,6 +214,7 @@ type InstalledPlugin struct {
 	Version    string
 	Repository string
 	Manifest   string
+	Enabled    bool
 }
 
 func ListPluginRepositories() []PluginRepository {
@@ -244,7 +245,7 @@ func DeletePluginRepository(id int) error {
 }
 
 func ListInstalledPlugins() []InstalledPlugin {
-	rows, err := DB.Query(`SELECT name, version, COALESCE(repository,''), manifest_json FROM plugins ORDER BY name`)
+	rows, err := DB.Query(`SELECT name, version, COALESCE(repository,''), manifest_json, enabled FROM plugins ORDER BY name`)
 	if err != nil {
 		return nil
 	}
@@ -252,11 +253,27 @@ func ListInstalledPlugins() []InstalledPlugin {
 	var result []InstalledPlugin
 	for rows.Next() {
 		var p InstalledPlugin
-		if rows.Scan(&p.Name, &p.Version, &p.Repository, &p.Manifest) == nil {
+		var enabled int
+		if rows.Scan(&p.Name, &p.Version, &p.Repository, &p.Manifest, &enabled) == nil {
+			p.Enabled = enabled == 1
 			result = append(result, p)
 		}
 	}
 	return result
+}
+
+func SetPluginEnabled(name string, enabled bool) error {
+	value := 0
+	if enabled {
+		value = 1
+	}
+	_, err := DB.Exec(`UPDATE plugins SET enabled=?, updated_at=CURRENT_TIMESTAMP WHERE name=?`, value, name)
+	return err
+}
+
+func DeletePlugin(name string) error {
+	_, err := DB.Exec(`DELETE FROM plugins WHERE name=?`, name)
+	return err
 }
 
 func GetScreen(name string) ScreenSetting {

@@ -3,6 +3,7 @@ package plugins
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/binarygeek119/Kiosk-Manager/internal/db"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -10,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"sync"
 )
 
 type InstalledPlugin struct {
@@ -21,6 +23,7 @@ type InstalledPlugin struct {
 }
 
 var running = map[string]*InstalledPlugin{}
+var mu sync.Mutex
 
 func PluginDir() string {
 	if v := os.Getenv("KIOSK_PLUGIN_DIR"); v != "" {
@@ -94,6 +97,25 @@ func StopPlugin(name string) {
 		}
 		delete(running, name)
 	}
+}
+
+func IsRunning(name string) bool {
+	mu.Lock()
+	defer mu.Unlock()
+	if p, ok := running[name]; ok {
+		return p.Cmd != nil && p.Cmd.Process != nil
+	}
+	return false
+}
+
+func RestartPlugin(name string) error { StopPlugin(name); return StartPlugin(name) }
+
+func Uninstall(name string) error {
+	StopPlugin(name)
+	if err := os.RemoveAll(filepath.Join(PluginDir(), name)); err != nil {
+		return err
+	}
+	return db.DeletePlugin(name)
 }
 
 func ProxyPlugin(w http.ResponseWriter, r *http.Request, name string) {
