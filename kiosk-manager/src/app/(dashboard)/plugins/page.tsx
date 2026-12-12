@@ -1,0 +1,15 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Trash2, RefreshCw, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+export default function PluginsPage() {
+  const [plugins, setPlugins] = useState<any[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState('');
+  async function load() { setLoading(true); const response = await fetch('/api/plugins'); if (response.ok) setPlugins((await response.json()).plugins || []); else setError('Failed to load plugins'); setLoading(false); }
+  useEffect(() => { load(); }, []);
+  async function action(name: string, method: string, body?: any) { await fetch(`/api/plugins/${encodeURIComponent(name)}`, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined }); await load(); }
+  async function processAction(name: string) { await fetch(`/api/plugins/${encodeURIComponent(name)}/process`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'restart' }) }); }
+  if (loading) return <Loader2 className="h-8 w-8 animate-spin text-slate-400" />;
+  return <div className="space-y-6"><div className="flex justify-between"><div><h1 className="text-3xl font-bold text-white">Plugins</h1><p className="text-slate-400">Manage installed plugins and their databases</p></div><Button variant="outline" onClick={load}><RefreshCw className="h-4 w-4 mr-2" />Refresh</Button></div>{error && <p className="text-red-400">{error}</p>}{plugins.length === 0 ? <Card className="bg-slate-800 border-slate-700"><CardContent className="pt-6 text-slate-400">No plugins installed. Visit the Store to install one.</CardContent></Card> : plugins.map(plugin => <Card key={plugin.name} className="bg-slate-800 border-slate-700"><CardHeader><div className="flex justify-between"><CardTitle className="text-white"><Link className="hover:text-blue-400" href={`/plugins/${plugin.name}`}>{plugin.name}</Link> <span className="text-sm text-slate-400">v{plugin.version}</span></CardTitle><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => action(plugin.name, 'PATCH', { enabled: !plugin.enabled })}>{plugin.enabled ? 'Disable' : 'Enable'}</Button><Button size="sm" variant="outline" onClick={() => processAction(plugin.name)}>Restart</Button>{plugin.name === 'screenstage-2' && <Link href={plugin.name === 'screenstage-2' ? `/plugins/${plugin.name}/settings` : `/plugins/${plugin.name}`}><Button size="sm">{plugin.name === 'screenstage-2' ? 'Open Settings' : 'Open Plugin'}</Button></Link>}<Button size="sm" variant="destructive" onClick={() => confirm(`Uninstall ${plugin.name}?`) && action(plugin.name, 'DELETE')}><Trash2 className="h-4 w-4" /></Button></div></div></CardHeader><CardContent className="text-slate-400">{(() => { try { return JSON.parse(plugin.manifest).description || 'No description'; } catch { return 'No description'; } })()}</CardContent></Card>)} </div>;
+}
