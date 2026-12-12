@@ -1,6 +1,6 @@
-# Ubuntu Display OS (kiosk)
+# Kiosk Manager
 
-Turn **Ubuntu Server/Desktop 24.04** into a **multi-display web kiosk**: one fullscreen Chrome window per connected monitor (as many as `xrandr` reports), optional per-display rotation, autologin, no sleep, and a small **web UI** to change URLs and display settings.
+**Kiosk Manager** is a web-based management interface for **Ubuntu Display OS** multi-display kiosk systems. It provides a modern dashboard for configuring displays, managing Docker containers, installing plugins, and controlling the system.
 
 Repository: [github.com/binarygeek119/ubuntudisplayos](https://github.com/binarygeek119/ubuntudisplayos)
 
@@ -8,183 +8,209 @@ Repository: [github.com/binarygeek119/ubuntudisplayos](https://github.com/binary
 
 > Built purely with AI assistance.
 
-**Sister project:** Ubuntu Display OS is meant to run alongside **[posterrX](https://github.com/binarygeek119/posterrX)** — this repo handles the kiosk host (Chrome, LightDM, multi-head layout), while **[binarygeek119/posterrX](https://github.com/binarygeek119/posterrX)** (a fork of the original Posterr) can serve or coordinate the poster-style content you show on those displays.
+## Features
+
+### Display Management
+- **Multi-display detection** via xrandr
+- **Screen configuration** with resolution selection, rotation, and positioning
+- **Position-based layout** (Center, Left 1, Left 2, Right 1, Right 2, etc.)
+- **Display assignment** - assign URLs and applications to each screen
+- **Browser management** - launch Electron-based kiosk browsers per display
+- **Auto-start browsers** on system boot
+
+### Docker Management
+- **Container overview** with status, ports, and images
+- **Container controls** - start, stop, restart, remove
+- **Image updates** - pull latest images per container
+- **Docker Compose support** - deploy custom compose files
+- **Multi-file management** - save and manage multiple compose files
+- **Auto-start configuration** - set restart policies
+
+### Plugin System
+- **Plugin Store** - browse and install plugins from repositories
+- **Custom repositories** - add your own plugin sources
+- **Plugin management** - enable/disable, update, uninstall
+- **Native plugins** - run as separate processes
+- **Plugin-provided UI and API** - plugins can add their own pages and endpoints
+- **Hot reload** - plugins load/unload without app restart
+- **Plugin databases** - each plugin gets its own SQLite database
+- **ScreenStage 2** - Native media poster display plugin (Jellyfin integration)
+
+### System Controls
+- **System information** display
+- **Power controls** - restart, shutdown
+- **Update management** - Ubuntu packages, Kiosk Manager, plugins
+- **Dark theme** throughout the interface
 
 ## Requirements
 
 - Ubuntu 24.04.4 LTS with root/sudo
-- At least **one** physical display; **one Chrome window per connected output** when `output_list` is `auto`
-- Network access to install Google Chrome (or Chromium fallback)
+- Node.js 22+
+- At least one physical display
+- Network access for installation
 
-## Quick install
+## Quick Install
 
 On the Ubuntu machine:
---
+
 ```bash
 git clone https://github.com/binarygeek119/ubuntudisplayos.git
 cd ubuntudisplayos
-sed -i 's/\r$//' install-kiosk.sh kiosk-webui.py   # if you copied from Windows
-chmod +x install-kiosk.sh
-sudo ./install-kiosk.sh
-sudo reboot
+chmod +x install.sh
+sudo ./install.sh
 ```
 
-The installer runs **`apt-get update`** then a noninteractive **`apt-get upgrade`** (updates installed packages without **`full-upgrade`** / **`dist-upgrade`**). To skip that step (faster reruns or air‑gapped hosts): **`KIOSK_SKIP_SYSTEM_UPGRADE=1 sudo ./install-kiosk.sh`**.
+The installer will:
+1. Install Node.js 22
+2. Create required directories
+3. Install the application to `/opt/kiosk-manager`
+4. Set up systemd service for auto-start
+5. Configure display detection (DISPLAY=:0, XAUTHORITY)
 
-For fast reruns on an already prepared kiosk (refresh Openbox autostart, `kiosk.json` handling, LightDM snippets, and web UI/service wiring without apt work), use: **`KIOSK_UPDATE_ONLY=1 sudo ./install-kiosk.sh`** (requires an already installed Chrome/Chromium binary).
-Reruns also remove stale custom startup overrides that can break kiosk launch (`/etc/xdg/openbox/autostart`, `98-kiosk-session-hook.conf`, and old custom `kiosk-openbox` session wrappers).
-The installer now writes a dedicated LightDM session (`kiosk-openbox`) that explicitly runs `/home/kiosk/.config/openbox/autostart` before `openbox-session` so kiosk launch logic is consistent across machines.
+After installation, access the web UI at:
 
-Next command to run on kiosk:
-
-```bash
-cd /home/binarygeek119/ubuntudisplayos
-chmod +x install-kiosk.sh
-sudo KIOSK_UPDATE_ONLY=1 ./install-kiosk.sh
-sudo systemctl restart lightdm
+```text
+http://your-server-ip:8780
 ```
-
-The **web UI** is installed to **`/usr/lib/kiosk-webui/kiosk-webui.py`** (plus **`/usr/bin/kiosk-webui`**, **`kiosk-webui.service`**, and the **“Kiosk display config”** menu entry) when **`install-kiosk.sh`** can find **`kiosk-webui.py`**: same folder as the script, **`KIOSK_WEBUI_SRC=/path/to/kiosk-webui.py`**, or—if the machine has network—by **downloading** from GitHub (`main` branch) unless **`KIOSK_WEBUI_SKIP_DOWNLOAD=1`**. Override the URL with **`KIOSK_WEBUI_URL=…`** if needed.
 
 ## Configuration
 
-### `kiosk.json` (single config file)
+### First Run
+1. Navigate to the web UI
+2. Complete the initial setup (create admin credentials)
+3. Log in with your credentials
+4. Configure your displays, Docker, and plugins
 
-Everything the kiosk session and web UI need lives in **`/home/kiosk/.config/kiosk.json`** (JSON). There are no per-display `*.txt` files and no separate `kiosk.env`.
+### Display Configuration
+1. Go to **Screens** page
+2. Detect connected displays
+3. Set resolution, rotation, and position for each screen
+4. Go to **Displays** page
+5. Assign URLs or applications to each screen
+6. Launch browsers or configure ScreenStage
 
-| Field | Purpose |
-|--------|---------|
-| **`output_list`** | Comma-separated `xrandr` output names, or **`auto`** for all connected heads in probe order, laid out left-to-right with `--right-of`. |
-| **`mode`** | `auto` / `default` per panel, or one fixed mode for every head (e.g. `1920x1080`). |
-| **`screen_width`** / **`screen_height`** | Fallback when geometry cannot be read from `xrandr`. |
-| **`chrome_bin`** | Path to Chrome or Chromium. |
-| **`startup_delay_sec`** | Delay (seconds) before the first kiosk window launch for any setup; useful when target apps/services need extra startup time. If set to `0`, kiosk auto-adds **60s** when Docker is installed and at least one Docker image exists. |
-| **`displays`** | Array of objects **`{ "url": "…", "rotation": "normal", "mode": "" }`**, in order: index **0** = first / leftmost monitor, then **1**, … up to **24** slots in the web form. `mode` is per-display resolution (`auto`, `default`, or values like `1920x1080`); empty falls back to global `mode`. |
+### Docker Configuration
+1. Go to **Docker** page
+2. View running containers
+3. Use **Deploy Docker Compose** to add new services
+4. Save multiple compose files for reuse
+5. Set auto-start policies
 
-**`rotation`** values: `normal`, `left`, `right`, `inverted`.
+### Plugin Configuration
+1. Go to **Plugin Store** to browse available plugins
+2. Add custom repositories if needed
+3. Install plugins with one click
+4. Go to **Plugins** to manage installed plugins
+5. Access plugin settings and UI
 
-If you have **more monitors than non-empty URLs** in `displays`, the **last** defined URL (and its rotation) is **repeated** for the extra heads. If you have **fewer monitors than entries**, extra `displays` entries are ignored for layout (only the first *N* are used, where *N* = number of outputs in use).
+## ScreenStage 2 Plugin
 
-If you move the install to another PC and connector names changed, the launcher automatically falls back to all currently connected outputs (auto order) instead of failing on stale `output_list` names.
+**ScreenStage 2** is a native plugin for displaying media posters from Jellyfin:
 
-Changes are applied immediately when you click **Save** in the web UI (it writes `kiosk.json` and triggers a browser relaunch). Direct edits to **`kiosk.json`** are also picked up by the watcher within a few seconds.
+- **Auto-rotating posters** through your Jellyfin library
+- **Separate libraries** for movies and 3D movies
+- **Playback status** with progress bar (start/current/end times)
+- **Movie metadata** (actors, studio, rating, tagline)
+- **Kiosk mode** fullscreen display
+- **Synced content** across all screens (no duplicates)
+- **Offline capability** - syncs posters and metadata locally
 
-Example (abbreviated):
+### Setup ScreenStage 2
+1. Install from Plugin Store or manually
+2. Go to **Plugins** → **ScreenStage 2** → **Settings**
+3. Configure Jellyfin server URL, API key, and user
+4. Select movie and 3D movie libraries
+5. Click **Sync Posters and Metadata**
+6. Assign screens in **Displays** page (Mode: ScreenStage)
 
-```json
-{
-  "output_list": "auto",
-  "mode": "auto",
-  "screen_width": "1024",
-  "screen_height": "768",
-  "chrome_bin": "/usr/bin/google-chrome-stable",
-  "startup_delay_sec": "0",
-  "displays": [
-    { "url": "https://example.com/", "rotation": "normal", "mode": "1920x1080" },
-    { "url": "https://example.org/", "rotation": "normal", "mode": "1080x1920" }
-  ]
-}
-```
+## Web UI Pages
 
-On first install, **`install-kiosk.sh`** creates **`kiosk.json`** if it is missing. If you upgrade from an older layout, the installer **migrates** from **`kiosk.env`** and **`kiosk-urls/NN.txt`** (and legacy **`kiosk-url/display.txt`**) into **`kiosk.json`** once.
-
-### Displays on 24/7 (no sleep, no X blanking)
-
-The installer aims to keep panels awake around the clock:
-
-- **systemd-logind** (`/etc/systemd/logind.conf.d/99-kiosk-no-sleep.conf`): lid and idle sleep ignored; **`sleep.target` / `suspend.target` / `hibernate.target` / `hybrid-sleep.target`** are masked.
-- **Xorg** (`/etc/X11/xorg.conf.d/10-kiosk-no-blanking.conf`): server blank/standby/suspend/off timers set to **0** (the default X blank interval is often ~10 minutes otherwise).
-- **Openbox session** (`kiosk` autostart): **`xset`** turns off the screensaver, **DPMS**, and “noblank”; the URL watcher **re-applies** those settings about every minute in case a driver or browser toggles them back.
-- **Chrome session locks:** before launching kiosk windows, the autostart script clears stale Chrome/Chromium singleton lock/socket files to avoid “Opening in existing browser session” on reboot or crash recovery.
-- **Kernel** (`/etc/default/grub.d/zz-kiosk-consoleblank.cfg`): **`consoleblank=0`** on the kernel command line (after `update-grub` + reboot) so text virtual consoles do not blank independently of X.
-
-If a **TV or monitor** still powers down, check its own **ECO / power timer / HDMI CEC** menus; that behavior is outside the PC.
-
-Over SSH, list outputs:
-
-```bash
-sudo -u kiosk DISPLAY=:0 XAUTHORITY=/home/kiosk/.Xauthority xrandr --query
-```
-
-### Greeter fallback
-
-If LightDM does not autologin, a one-time password for `kiosk` is stored for root:
-
-```bash
-sudo cat /root/kiosk-greeter-password.txt
-```
-
-## Web UI (optional)
-
-After install (with `kiosk-webui.py` present):
-
-- **Program:** `/usr/lib/kiosk-webui/kiosk-webui.py` · **CLI:** `kiosk-webui` (symlink) · **Config:** `/etc/kiosk-webui.env`
-- **Desktop:** “Kiosk display config” in the system application menu (uses `xdg-open` to `http://127.0.0.1:8780/`).
-- Service: `kiosk-webui.service` (runs as **root**; still manages files for user `kiosk` via `KIOSK_USER`), **enabled on boot** via `multi-user.target` and `graphical.target` (starts even before the GUI session is up).
-- Default listen: **`0.0.0.0:8780`** — **no token**; host and port come from **`BIND`** and **`PORT`** in `/etc/kiosk-webui.env` (defaults shown here).
-
-### Web URLs (config UI)
-
-Use plain **HTTP** (not HTTPS). Replace **`<host>`** with the kiosk’s IP or hostname, and **`<port>`** with `PORT` (default **8780**).
-
-| What | URL |
-|------|-----|
-| **Settings form** (same machine) | `http://127.0.0.1:8780/` |
-| **Settings form** (another PC on the LAN) | `http://<host>:8780/` |
-| **After save** (redirect) | `http://<host>:8780/?ok=1` |
-| **Connected outputs (JSON)** | `http://<host>:8780/api/xrandr.json` |
-| **Save** (browser only) | `POST` to `http://<host>:8780/save` (use the form; no separate login page) |
-| **Reboot system** (browser button) | `POST` to `http://<host>:8780/reboot` |
-| **Update & Reboot** (browser button) | `POST` to `http://<host>:8780/update` (runs installer refresh in background, then reboots) |
-| **Update PosterX Docker** (browser button) | `POST` to `http://<host>:8780/update-posterrx` (pulls `binarygeek119/posterrx:latest` and recreates the `posterr` container) |
-
-- **`BIND=0.0.0.0`** (default): listen on **all interfaces** — use the kiosk’s LAN address from another device, or `127.0.0.1` on the kiosk itself.
-- **`BIND=127.0.0.1`**: only **this machine** can open the URLs above; use SSH port forwarding to reach it remotely.
-- **`KIOSK_WEBUI_UPDATE_CHECK_MIN`** (optional env var): background task interval (minutes) for checking whether a newer WebUI version exists; default **10**.
-
-**PosterX Docker updates:** the web UI button runs `/usr/local/bin/kiosk-posterrx-update` (installed by `install-kiosk.sh`, passwordless via sudoers). Defaults come from **`/etc/kiosk-posterrx-update.env`**:
-
-| Variable | Default | Purpose |
-|----------|---------|---------|
-| `POSTERRX_IMAGE` | `binarygeek119/posterrx:latest` | Image to `docker pull` |
-| `POSTERRX_CONTAINER` | `posterr` | Container to recreate |
-| `POSTERRX_COMPOSE_DIR` | *(empty)* | Optional compose project dir; when empty, auto-detects from compose labels or recreates a `docker run` container from inspect |
-
-Status/log: `/tmp/kiosk-posterrx-update.status` and `/tmp/kiosk-posterrx-update.log`. After changing the env file, no service restart is required (read on each update). Rerun **`sudo ./install-kiosk.sh`** (or `KIOSK_UPDATE_ONLY=1`) on existing kiosks to install the helper and sudoers entry.
-The form edits **`output_list`**, global video settings, and up to **24** URL/rotation rows. Each row is labeled for the matching monitor (from `output_list` or live `xrandr` when `output_list` is `auto`). The URL in a row is what Chrome opens fullscreen on that monitor. Saving writes **`/home/kiosk/.config/kiosk.json`**; trailing rows with an empty URL are dropped.
-
-If a rotation does not apply on a specific host/GPU, check the kiosk log (`/home/kiosk/.config/kiosk-autostart.log`) for `xrandr` warnings; the launcher now retries rotation per output when a combined `xrandr` command fails.
-
-**API example** (on the kiosk):
-
-```bash
-curl -sS http://127.0.0.1:8780/api/xrandr.json
-```
-
-**Security:** there is **no authentication** on the web UI. The service runs as **root**, so anyone who can reach the port can change kiosk URLs/settings, **trigger a reboot**, run **Update & Reboot**, and **Update PosterX Docker**. For a closed network or single-machine use, set **`BIND=127.0.0.1`** in `/etc/kiosk-webui.env` and use SSH port forwarding if you need remote access. After editing the env file: `sudo systemctl restart kiosk-webui`.
-
-## Repository layout
-
-| File | Description |
+| Page | Description |
 |------|-------------|
-| `install-kiosk.sh` | Main installer: LightDM, Openbox, Chrome, multi-head `xrandr`, autologin, sleep + X blanking off, web UI unit |
-| `kiosk-webui.py` | Minimal Python 3 stdlib config UI (edits `kiosk.json`, up to 24 display slots, per-display labels) |
+| **Home** | Dashboard overview |
+| **Screens** | Configure physical displays |
+| **Docker** | Manage containers and compose files |
+| **Displays** | Assign content to screens |
+| **Plugins** | Manage installed plugins |
+| **Store** | Browse and install plugins |
+| **Updates** | Check and install updates |
+| **System** | System information and controls |
+| **About** | System information |
 
-On the installed machine, **`kiosk.json`** lives under **`/home/kiosk/.config/`** and is not committed in this repo.
+## API Endpoints
 
-`.gitattributes` forces **LF** line endings for `*.sh`, `*.py`, and `*.txt` so scripts run correctly on Linux.
+### Core
+- `GET /api/auth/check` - Check if auth is configured
+- `POST /api/auth/login` - Login
+- `POST /api/auth/setup` - Initial setup
+- `GET /api/auth/session` - Validate session
 
-### Git: auto-renormalize on commit (optional)
+### Displays & Screens
+- `GET /api/screens` - List configured screens
+- `POST /api/screens` - Save screen configuration
+- `GET /api/outputs` - Detect connected displays
+- `GET /api/displays` - List display assignments
+- `POST /api/displays` - Save display assignments
 
-After cloning, point Git at the repo’s hooks once (from the repo root):
+### Docker
+- `GET /api/docker/containers` - List containers
+- `POST /api/docker/containers` - Container actions
+- `POST /api/docker/pull` - Pull latest image
+- `POST /api/docker/compose` - Deploy compose file
+- `GET /api/docker/compose/files` - List saved compose files
 
-```bash
-git config core.hooksPath githooks
+### Browser
+- `POST /api/browser/launch` - Launch kiosk browser
+- `POST /api/browser/stop` - Stop browser
+- `GET /api/browser/status` - Browser status
+
+### Plugins
+- `GET /api/plugins` - List installed plugins
+- `POST /api/plugins` - Add repository
+- `DELETE /api/plugins/:name` - Uninstall plugin
+- `GET /api/store` - Browse available plugins
+- `POST /api/store/install` - Install plugin
+
+### Updates
+- `GET /api/updates/check` - Check for updates
+- `POST /api/updates/install` - Install updates
+
+## Directory Structure
+
+```
+/opt/kiosk-manager/          # Application installation
+/var/lib/kiosk-manager/     # Data and databases
+  ├── data.db               # Main database
+  ├── plugins/              # Plugin storage
+  └── browser/              # Browser runtime files
+/etc/kiosk-manager/         # Configuration files
+/var/log/kiosk-manager/     # Application logs
 ```
 
-Each **`git commit`** then runs **`git add --renormalize`** on **staged paths only**, so line endings match `.gitattributes` without restaging the whole tree.
+## Troubleshooting
+
+### Display not detected
+- Ensure `DISPLAY=:0` and `XAUTHORITY=/var/run/lightdm/root/:0` are set
+- Check xrandr: `sudo env DISPLAY=:0 XAUTHORITY=/var/run/lightdm/root/:0 xrandr --query`
+
+### Docker permission denied
+- The app runs as root, so Docker should work
+- Check: `sudo /snap/bin/docker ps`
+
+### Browser not launching
+- Check service logs: `sudo journalctl -u kiosk-manager -f`
+- Verify Electron is installed: `ls /opt/kiosk-manager/node_modules/.bin/electron`
+
+### Plugin not loading
+- Check plugin directory: `ls /var/lib/kiosk-manager/plugins/`
+- View plugin logs in journalctl
+- Verify manifest.json is valid
+
+## Support
+
+- **Discord:** https://discord.gg/AEhVjqX4Af
+- **GitHub Issues:** https://github.com/binarygeek119/ubuntudisplayos/issues
 
 ## License
 
-Use and modify at your own risk for kiosk / signage deployments. No warranty implied.
-
+MIT License - see LICENSE file for details
