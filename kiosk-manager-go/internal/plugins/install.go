@@ -70,6 +70,7 @@ func Install(name, downloadURL, repository string) error {
 			}
 			io.Copy(f, tr)
 			f.Close()
+			os.Chmod(path, hdr.FileInfo().Mode())
 		}
 	}
 	// validate manifest

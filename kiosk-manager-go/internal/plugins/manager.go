@@ -70,6 +70,8 @@ func StartPlugin(name string) error {
 	}
 	dir := filepath.Join(PluginDir(), name)
 	bin := filepath.Join(dir, entry)
+	// ensure executable bit is set for packaged binaries
+	os.Chmod(bin, 0755)
 	cmd := exec.Command(bin)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "PORT="+strconv.Itoa(port))
