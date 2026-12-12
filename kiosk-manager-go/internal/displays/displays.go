@@ -318,6 +318,7 @@ func applyKScreenLayout(items []LayoutItem, widths []int) error {
 	cmd := exec.Command(path, args...)
 	var output bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &output, &output
+	cmd.Env = kdeSessionEnvironment()
 	if err := cmd.Run(); err != nil {
 		if message := strings.TrimSpace(output.String()); message != "" {
 			return fmt.Errorf("kscreen-doctor: %s", message)
@@ -325,6 +326,19 @@ func applyKScreenLayout(items []LayoutItem, widths []int) error {
 		return err
 	}
 	return nil
+}
+
+func kdeSessionEnvironment() []string {
+	env := os.Environ()
+	if os.Getenv("DBUS_SESSION_BUS_ADDRESS") != "" {
+		return env
+	}
+	if buses, _ := filepath.Glob("/run/user/*/bus"); len(buses) > 0 {
+		bus := buses[0]
+		runtimeDir := filepath.Dir(bus)
+		env = append(env, "XDG_RUNTIME_DIR="+runtimeDir, "DBUS_SESSION_BUS_ADDRESS=unix:path="+bus)
+	}
+	return env
 }
 
 func applyWaylandLayout(items []LayoutItem, widths []int) error {
