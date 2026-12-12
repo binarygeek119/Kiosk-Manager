@@ -43,6 +43,7 @@ func (s *Server) Handle(op, method string, handler Handler) {
 			writeError(w, http.StatusForbidden, "invalid_token", "invalid kiosk token", nil)
 			return
 		}
+		w.Header().Set("kiosk-token", s.Token)
 		var body any
 		if r.Method != http.MethodGet && r.Body != nil {
 			json.NewDecoder(r.Body).Decode(&body)
@@ -75,7 +76,7 @@ func (s *Server) eventsHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "invalid_token", "invalid kiosk token", nil)
 		return
 	}
-	conn, err := (&websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}).Upgrade(w, r, nil)
+	conn, err := (&websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}).Upgrade(w, r, http.Header{"kiosk-token": []string{s.Token}})
 	if err != nil {
 		return
 	}

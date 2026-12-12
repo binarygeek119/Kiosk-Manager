@@ -77,6 +77,10 @@ func ProxyRoute(w http.ResponseWriter, r *http.Request, name, op string) {
 		return
 	}
 	defer response.Body.Close()
+	if response.Header.Get("kiosk-token") != p.Token {
+		writePluginError(w, 502, "invalid_plugin_token", "plugin response token was invalid", nil)
+		return
+	}
 	for key, values := range response.Header {
 		for _, value := range values {
 			w.Header().Add(key, value)
@@ -114,7 +118,14 @@ func ProxyEvents(w http.ResponseWriter, r *http.Request, name string) {
 		writePluginError(w, 502, "plugin_unavailable", "plugin is not running")
 		return
 	}
-	client, _, err := websocket.DefaultDialer.Dial(fmt.Sprintf("ws://127.0.0.1:%d/events", p.Port), http.Header{"kiosk-token": []string{p.Token}})
+	client, response, err := websocket.DefaultDialer.Dial(fmt.Sprintf("ws://127.0.0.1:%d/events", p.Port), http.Header{"kiosk-token": []string{p.Token}})
+	if response != nil && response.Header.Get("kiosk-token") != p.Token {
+		if response.Body != nil {
+			response.Body.Close()
+		}
+		writePluginError(w, 502, "invalid_plugin_token", "plugin events token was invalid", nil)
+		return
+	}
 	if err != nil {
 		writePluginError(w, 502, "events_unavailable", err.Error())
 		return

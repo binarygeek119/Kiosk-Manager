@@ -14,7 +14,12 @@ func Handshake(manifest *Manifest, port int, token string) *Server {
 	return server
 }
 
-func (s *Server) meta(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
+	if s.Token != "" && r.Header.Get("kiosk-token") != s.Token {
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
+	w.Header().Set("kiosk-token", s.Token)
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]any{"ok": true, "manifest": s.Manifest})
 }
