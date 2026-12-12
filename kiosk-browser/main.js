@@ -10,6 +10,7 @@ const arg = (name, fallback = '') => {
 const targetURL = arg('url', 'about:blank');
 const slot = Number(arg('slot', '1')) || 1;
 const rotation = arg('rotation', 'normal').toLowerCase();
+const outputName = arg('output', '');
 const killKey = process.env.KIOSK_KILL_KEY || 'C';
 let win;
 let reloadTimer;
@@ -19,6 +20,7 @@ function isCrashPage(url) {
 }
 
 function applyRotation() {
+  if (process.env.KIOSK_BROWSER_SOFTWARE_ROTATION !== '1') return;
   const degrees = { right: 90, left: -90, inverted: 180 }[rotation];
   if (!degrees) return;
   // The rotation comes from the screen configuration, never from the
@@ -42,7 +44,8 @@ function applyRotation() {
 
 function createWindow() {
   const displays = screen.getAllDisplays();
-  const target = displays[Math.max(0, Math.min(slot - 1, displays.length - 1))] || displays[0];
+  const labeled = displays.find(display => outputName && display.label === outputName);
+  const target = labeled || displays[Math.max(0, Math.min(slot - 1, displays.length - 1))] || displays[0];
   win = new BrowserWindow({
     x: target.bounds.x,
     y: target.bounds.y,
