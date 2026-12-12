@@ -106,6 +106,37 @@ func Install(name, downloadURL, repository string) error {
 		os.RemoveAll(staging)
 		return err
 	}
+	// preserve plugin databases/settings and downloaded posters across updates
+	if info, err := os.Stat(filepath.Join(backup, "posters")); err == nil && info.IsDir() {
+		os.MkdirAll(filepath.Join(target, "posters"), 0755)
+		// copy files
+		if entries, err := os.ReadDir(filepath.Join(backup, "posters")); err == nil {
+			for _, e := range entries {
+				if e.IsDir() {
+					continue
+				}
+				src := filepath.Join(backup, "posters", e.Name())
+				dst := filepath.Join(target, "posters", e.Name())
+				if data, err := os.ReadFile(src); err == nil {
+					os.WriteFile(dst, data, 0644)
+				}
+			}
+		}
+	}
+	if entries, err := os.ReadDir(backup); err == nil {
+		for _, e := range entries {
+			if e.IsDir() {
+				continue
+			}
+			if strings.HasSuffix(e.Name(), ".db") || strings.HasSuffix(e.Name(), ".sqlite") || strings.HasSuffix(e.Name(), ".sqlite3") {
+				src := filepath.Join(backup, e.Name())
+				dst := filepath.Join(target, e.Name())
+				if data, err := os.ReadFile(src); err == nil {
+					os.WriteFile(dst, data, 0644)
+				}
+			}
+		}
+	}
 	os.RemoveAll(backup)
 	// register in db handled by caller (web layer)
 	return nil
