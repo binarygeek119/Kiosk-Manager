@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	_ "modernc.org/sqlite"
 )
@@ -131,4 +132,46 @@ func RegisterPlugin(name, version, repository, manifestJSON string) error {
 
 func Info() string {
 	return fmt.Sprintf("db ok")
+}
+
+type ScreenSetting struct {
+	Resolution string
+	Rotation   string
+	Position   string
+}
+
+func GetScreen(name string) ScreenSetting {
+	var setting ScreenSetting
+	var side string
+	var index int
+	err := DB.QueryRow(`SELECT resolution, rotation, position_side, position_index FROM screens WHERE name = ? ORDER BY id DESC LIMIT 1`, name).
+		Scan(&setting.Resolution, &setting.Rotation, &side, &index)
+	if err != nil {
+		return ScreenSetting{Resolution: "auto", Rotation: "normal", Position: ""}
+	}
+	if side == "center" {
+		setting.Position = "center"
+	} else if side != "" {
+		setting.Position = fmt.Sprintf("%s %d", side, index)
+	}
+	return setting
+}
+
+func SaveScreen(slot int, name, resolution, rotation, position string) error {
+	side := position
+	index := 0
+	if fields := strings.Fields(position); len(fields) > 0 {
+		side = fields[0]
+		if len(fields) > 1 {
+			fmt.Sscan(fields[1], &index)
+		}
+	}
+	result, err := DB.Exec(`UPDATE screens SET slot=?, resolution=?, rotation=?, position_side=?, position_index=? WHERE name=?`, slot, resolution, rotation, side, index, name)
+	if err != nil {
+		return err
+	}
+	if affected, _ := result.RowsAffected(); affected == 0 {
+		_, err = DB.Exec(`INSERT INTO screens (slot, name, resolution, rotation, position_side, position_index) VALUES (?, ?, ?, ?, ?, ?)`, slot, name, resolution, rotation, side, index)
+	}
+	return err
 }

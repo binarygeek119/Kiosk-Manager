@@ -96,7 +96,21 @@ func dashboardHandler(w http.ResponseWriter, r *http.Request) {
 func screensHandler(w http.ResponseWriter, r *http.Request) {
 	outputs, _ := displays.Detect()
 	positions := displays.PositionOptions(len(outputs))
-	Render(w, "screens.html", map[string]any{"Content": "screens_content", "Title": "Screens", "User": username(r), "Outputs": outputs, "Positions": positions})
+	type screenView struct {
+		Output   displays.Output
+		Mode     string
+		Rotation string
+		Position string
+	}
+	views := make([]screenView, 0, len(outputs))
+	for i, output := range outputs {
+		setting := db.GetScreen(output.Name)
+		if setting.Position == "" {
+			setting.Position = displays.DefaultPosition(i, len(outputs))
+		}
+		views = append(views, screenView{Output: output, Mode: setting.Resolution, Rotation: setting.Rotation, Position: setting.Position})
+	}
+	Render(w, "screens.html", map[string]any{"Content": "screens_content", "Title": "Screens", "User": username(r), "Screens": views, "Positions": positions})
 }
 
 func dockerHandler(w http.ResponseWriter, r *http.Request) {
@@ -272,6 +286,7 @@ func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
 			Rotation: r.FormValue("rotation" + suffix),
 			Position: r.FormValue("position" + suffix),
 		})
+		db.SaveScreen(i+1, output.Name, r.FormValue("mode"+suffix), r.FormValue("rotation"+suffix), r.FormValue("position"+suffix))
 	}
 	displays.ApplyLayout(items)
 	http.Redirect(w, r, "/screens", http.StatusSeeOther)

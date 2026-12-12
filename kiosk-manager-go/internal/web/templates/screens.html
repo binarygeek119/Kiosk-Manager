@@ -1,33 +1,33 @@
 {{define "screens_content"}}
 <div class="card">
 <h1>Screens</h1>
-<p>Detected displays: {{len .Outputs}}. Positioning is relative to the center screen.</p>
+<p>Detected displays: {{len .Screens}}. Positioning is relative to the center screen.</p>
 <form method="post" action="/screens/apply">
-{{range $i, $output := .Outputs}}
+{{range $i, $screen := .Screens}}
 <div class="card">
-<strong>{{$output.Name}}</strong> {{if $output.Primary}}(primary){{end}}
-<input type="hidden" name="output_{{$i}}" value="{{$output.Name}}"/>
+<strong>{{$screen.Output.Name}}</strong> {{if $screen.Output.Primary}}(primary){{end}}
+<input type="hidden" name="output_{{$i}}" value="{{$screen.Output.Name}}"/>
 <label>Resolution</label>
 <select name="mode_{{$i}}">
-<option value="auto">auto</option>
-{{range $output.Modes}}<option value="{{.}}">{{.}}</option>{{end}}
+<option value="auto" {{if eq $screen.Mode "auto"}}selected{{end}}>auto</option>
+{{range $screen.Output.Modes}}<option value="{{.}}" {{if eq $screen.Mode .}}selected{{end}}>{{.}}</option>{{end}}
 </select>
 <label>Rotation</label>
 <select name="rotation_{{$i}}">
-<option value="normal">normal</option>
-<option value="left">left</option>
-<option value="right">right</option>
-<option value="inverted">inverted</option>
+<option value="normal" {{if eq $screen.Rotation "normal"}}selected{{end}}>normal</option>
+<option value="left" {{if eq $screen.Rotation "left"}}selected{{end}}>left</option>
+<option value="right" {{if eq $screen.Rotation "right"}}selected{{end}}>right</option>
+<option value="inverted" {{if eq $screen.Rotation "inverted"}}selected{{end}}>inverted</option>
 </select>
 <label>Position</label>
 <select name="position_{{$i}}">
-{{range $.Positions}}<option value="{{.}}">{{.}}</option>{{end}}
+{{range $.Positions}}<option value="{{.}}" {{if eq $screen.Position .}}selected{{end}}>{{.}}</option>{{end}}
 </select>
 </div>
 {{else}}
 <p>No displays detected.</p>
 {{end}}
-{{if .Outputs}}<button type="submit">Apply Screen Layout</button>{{end}}
+{{if .Screens}}<button type="submit">Apply Screen Layout</button>{{end}}
 </form>
 </div>
 {{end}}
