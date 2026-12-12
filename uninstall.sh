@@ -12,8 +12,13 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 REMOVE_DATA=0
-read -r -p "Remove data directory too? [y/N] " reply
-case "$reply" in [Yy]*) REMOVE_DATA=1 ;; esac
+if [ -t 0 ]; then
+  read -r -p "Remove data directory too? [y/N] " reply
+  case "$reply" in [Yy]*) REMOVE_DATA=1 ;; esac
+elif [ -r /dev/tty ]; then
+  read -r -p "Remove data directory too? [y/N] " reply </dev/tty
+  case "$reply" in [Yy]*) REMOVE_DATA=1 ;; esac
+fi
 
 systemctl stop "$SERVICE_NAME" 2>/dev/null || true
 systemctl disable "$SERVICE_NAME" 2>/dev/null || true
