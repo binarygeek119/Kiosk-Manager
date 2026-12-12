@@ -1,6 +1,7 @@
 package displays
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -166,12 +167,21 @@ func Apply(output, mode, rotation, pos string) error {
 		args = append(args, "--pos", pos)
 	}
 	cmd := exec.Command("xrandr", args...)
+	var commandOutput bytes.Buffer
+	cmd.Stdout = &commandOutput
+	cmd.Stderr = &commandOutput
 	home := "/home/kiosk"
 	if v := os.Getenv("KIOSK_HOME"); v != "" {
 		home = v
 	}
 	cmd.Env = x11Environment(home)
-	return cmd.Run()
+	if err := cmd.Run(); err != nil {
+		if message := strings.TrimSpace(commandOutput.String()); message != "" {
+			return fmt.Errorf("xrandr: %s", message)
+		}
+		return err
+	}
+	return nil
 }
 
 func ApplyLayout(items []LayoutItem) error {
@@ -264,10 +274,19 @@ func ApplyLayout(items []LayoutItem) error {
 		args = append(args, "--pos", strconv.Itoa(x)+"x0")
 	}
 	cmd := exec.Command("xrandr", args...)
+	var output bytes.Buffer
+	cmd.Stdout = &output
+	cmd.Stderr = &output
 	home := "/home/kiosk"
 	if v := os.Getenv("KIOSK_HOME"); v != "" {
 		home = v
 	}
 	cmd.Env = x11Environment(home)
-	return cmd.Run()
+	if err := cmd.Run(); err != nil {
+		if message := strings.TrimSpace(output.String()); message != "" {
+			return fmt.Errorf("xrandr: %s", message)
+		}
+		return err
+	}
+	return nil
 }
