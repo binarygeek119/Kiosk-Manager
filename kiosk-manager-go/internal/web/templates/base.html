@@ -34,6 +34,14 @@ label { display:block; margin:.5rem 0 .25rem; color:var(--muted); font-size:.85r
 <a href="/system">System</a>
 <a href="/about">About</a>
 <a href="/logout">Logout</a>
+<script>
+(function(){
+  const path = location.pathname;
+  document.querySelectorAll('aside a').forEach(a => {
+    if (a.getAttribute('href') === path) a.style.background = '#2563eb';
+  });
+})();
+</script>
 </aside>
 <main>
 {{.ContentHTML}}
