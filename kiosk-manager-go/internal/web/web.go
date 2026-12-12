@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"time"
 	"path/filepath"
 	"strconv"
 	"time"
@@ -463,6 +464,27 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 		if setting.ContentType == "browser" && setting.URL != "" {
 			if err := browser.Start(browser.Display{Slot: screen.Slot, URL: setting.URL, Output: output.Name, Rotation: screen.Rotation, Mode: screen.Resolution}); err != nil {
 				launchError = err.Error()
+			}
+		}
+		if setting.ContentType == "plugin" && setting.PluginName != "" {
+			if err := kmplugins.StartPlugin(setting.PluginName); err != nil {
+				launchError = err.Error()
+			} else if setting.PluginName == "screenstage-2" {
+				// give the plugin time to start, then ask it to spawn its display windows
+				go func(name string) {
+					time.Sleep(2 * time.Second)
+					port := 9890
+					dir := kmplugins.PluginDir() + "/" + name
+					if b, err := os.ReadFile(dir + "/manifest.json"); err == nil {
+						var m map[string]any
+						if json.Unmarshal(b, &m) == nil {
+							if p, ok := m["port"].(float64); ok {
+								port = int(p)
+							}
+						}
+					}
+					http.Post(fmt.Sprintf("http://127.0.0.1:%d/api/spawn-displays", port), "application/json", nil)
+				}(setting.PluginName)
 			}
 		}
 	}
