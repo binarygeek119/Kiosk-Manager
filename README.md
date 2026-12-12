@@ -2,7 +2,7 @@
 
 **Kiosk Manager** is a web-based management interface for **Ubuntu Display OS** multi-display kiosk systems. It provides a modern dashboard for configuring displays, managing Docker containers, installing plugins, and controlling the system.
 
-Repository: [github.com/binarygeek119/ubuntudisplayos](https://github.com/binarygeek119/ubuntudisplayos)
+Repository: [github.com/binarygeek119/Kiosk-Manager](https://github.com/binarygeek119/Kiosk-Manager)
 
 Plugins repository: [github.com/binarygeek119/Kiosk-Manager-Plugins](https://github.com/binarygeek119/Kiosk-Manager-Plugins)
 
@@ -56,13 +56,13 @@ Plugins repository: [github.com/binarygeek119/Kiosk-Manager-Plugins](https://git
 Copy and paste this command to install Kiosk Manager automatically:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/binarygeek119/ubuntudisplayos/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/install.sh | sudo bash
 ```
 
 For Fedora:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/binarygeek119/ubuntudisplayos/main/install-fedora.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/install-fedora.sh | sudo bash
 ```
 
 ## Quick Install
@@ -70,8 +70,8 @@ curl -fsSL https://raw.githubusercontent.com/binarygeek119/ubuntudisplayos/main/
 On the Ubuntu machine:
 
 ```bash
-git clone https://github.com/binarygeek119/ubuntudisplayos.git
-cd ubuntudisplayos
+git clone https://github.com/binarygeek119/Kiosk-Manager.git
+cd Kiosk-Manager
 chmod +x install.sh
 sudo ./install.sh
 ```
@@ -232,7 +232,7 @@ http://your-server-ip:8780
 ## Support
 
 - **Discord:** https://discord.gg/AEhVjqX4Af
-- **GitHub Issues:** https://github.com/binarygeek119/ubuntudisplayos/issues
+- **GitHub Issues:** https://github.com/binarygeek119/Kiosk-Manager/issues
 
 ## License
 

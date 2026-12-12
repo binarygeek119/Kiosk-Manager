@@ -822,7 +822,7 @@ else
   done
 fi
 if [[ ! -f "${WEBUI_SRC:-}" && "${KIOSK_WEBUI_SKIP_DOWNLOAD:-0}" != "1" ]]; then
-  _url="${KIOSK_WEBUI_URL:-https://raw.githubusercontent.com/binarygeek119/ubuntudisplayos/main/kiosk-webui.py}"
+  _url="${KIOSK_WEBUI_URL:-https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/kiosk-webui.py}"
   tmpdl="$(mktemp /tmp/kiosk-webui.XXXXXX)"
   if wget -qO "$tmpdl" "$_url" 2>/dev/null || curl -fsSL -o "$tmpdl" "$_url" 2>/dev/null; then
     WEBUI_SRC="$tmpdl"

@@ -52,7 +52,7 @@ export default function AboutPage() {
             and feature requests are welcome!
           </p>
           <a
-            href="https://github.com/binarygeek119/ubuntudisplayos"
+            href="https://github.com/binarygeek119/Kiosk-Manager"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-colors"

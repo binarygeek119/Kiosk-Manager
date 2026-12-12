@@ -10,8 +10,8 @@ CONFIG_DIR="/etc/kiosk-manager"
 DATA_DIR="/var/lib/kiosk-manager"
 LOG_DIR="/var/log/kiosk-manager"
 SERVICE_NAME="kiosk-manager"
-GITHUB_REPO="https://github.com/binarygeek119/ubuntudisplayos"
-GITHUB_API="https://api.github.com/repos/binarygeek119/ubuntudisplayos"
+GITHUB_REPO="https://github.com/binarygeek119/Kiosk-Manager"
+GITHUB_API="https://api.github.com/repos/binarygeek119/Kiosk-Manager"
 VERSION_FILE="$INSTALL_DIR/package.json"
 BACKUP_DIR="/tmp/kiosk-manager-backup-$(date +%s)"
 
@@ -189,7 +189,7 @@ update_module() {
     log "Updating module: $MODULE_NAME to $MODULE_VERSION"
     
     # Download module from GitHub Releases
-    MODULE_URL="https://github.com/binarygeek119/ubuntudisplayos/releases/download/module-$MODULE_NAME-v$MODULE_VERSION/$MODULE_NAME.tar.gz"
+    MODULE_URL="https://github.com/binarygeek119/Kiosk-Manager/releases/download/module-$MODULE_NAME-v$MODULE_VERSION/$MODULE_NAME.tar.gz"
     TEMP_DIR=$(mktemp -d)
     
     log "Downloading module from: $MODULE_URL"

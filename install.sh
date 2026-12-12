@@ -10,7 +10,7 @@ CONFIG_DIR="/etc/kiosk-manager"
 DATA_DIR="/var/lib/kiosk-manager"
 LOG_DIR="/var/log/kiosk-manager"
 SERVICE_NAME="kiosk-manager"
-GITHUB_REPO="https://github.com/binarygeek119/ubuntudisplayos"
+GITHUB_REPO="https://github.com/binarygeek119/Kiosk-Manager"
 NODE_VERSION="22"
 
 # Colors for output

@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
         const { stdout: currentPath } = await execAsync('readlink -f /usr/bin/kiosk-webui');
         const tempPath = '/tmp/kiosk-webui-new.py';
         
-        await execAsync(`wget -O ${tempPath} https://raw.githubusercontent.com/binarygeek119/ubuntudisplayos/main/kiosk-webui.py`);
+        await execAsync(`wget -O ${tempPath} https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/kiosk-webui.py`);
         
         // Backup current version
         await execAsync(`cp ${currentPath} ${currentPath}.backup`);

@@ -36,7 +36,7 @@ export async function GET() {
     try {
       // Fetch latest version from GitHub
       const response = await fetch(
-        'https://raw.githubusercontent.com/binarygeek119/ubuntudisplayos/main/kiosk-webui.py',
+        'https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/kiosk-webui.py',
         { next: { revalidate: 3600 } } // Cache for 1 hour
       );
       
