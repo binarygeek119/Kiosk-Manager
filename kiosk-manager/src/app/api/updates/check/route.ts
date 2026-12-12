@@ -36,15 +36,14 @@ export async function GET() {
     try {
       // Fetch latest version from GitHub
       const response = await fetch(
-        'https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/kiosk-webui.py',
+        'https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/kiosk-manager/package.json',
         { next: { revalidate: 3600 } } // Cache for 1 hour
       );
-      
+
       if (response.ok) {
-        const content = await response.text();
-        const versionMatch = content.match(/WEBUI_VERSION\s*=\s*["']([^"']+)["']/);
-        if (versionMatch) {
-          const latestVersion = versionMatch[1];
+        const content = await response.json();
+        const latestVersion = content?.version;
+        if (latestVersion) {
           kioskWebUI.latest = latestVersion;
           kioskWebUI.available = latestVersion !== WEBUI_VERSION;
         }

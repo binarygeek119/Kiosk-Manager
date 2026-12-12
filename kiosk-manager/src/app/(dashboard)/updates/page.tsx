@@ -159,54 +159,6 @@ export default function UpdatesPage() {
         </CardContent>
       </Card>
 
-      {/* Kiosk WebUI Update */}
-      {updates?.kioskWebUI && (
-        <Card className="bg-slate-800 border-slate-700">
-          <CardHeader>
-            <CardTitle className="text-white flex items-center gap-2">
-              Kiosk Manager
-              {updates.kioskWebUI.available ? (
-                <AlertCircle className="h-5 w-5 text-yellow-500" />
-              ) : (
-                <CheckCircle2 className="h-5 w-5 text-green-500" />
-              )}
-            </CardTitle>
-            <CardDescription>Web UI for kiosk management</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-white font-medium">Current Version</p>
-                <p className="text-sm text-slate-400">{updates.kioskWebUI.current}</p>
-              </div>
-              <div>
-                <p className="text-white font-medium">Latest Version</p>
-                <p className="text-sm text-slate-400">{updates.kioskWebUI.latest}</p>
-              </div>
-            </div>
-            {updates.kioskWebUI.available && (
-              <Button
-                onClick={() => handleUpdate('kiosk-webui')}
-                disabled={updating === 'kiosk-webui'}
-                className="w-full"
-              >
-                {updating === 'kiosk-webui' ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Updating...
-                  </>
-                ) : (
-                  <>
-                    <Download className="h-4 w-4 mr-2" />
-                    Update Kiosk Manager
-                  </>
-                )}
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
       {/* Module Updates */}
       {updates?.modules && updates.modules.length > 0 && (
         <Card className="bg-slate-800 border-slate-700">

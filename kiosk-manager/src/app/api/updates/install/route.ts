@@ -38,35 +38,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Kiosk WebUI update
-    if (type === 'kiosk-webui') {
-      try {
-        // Download latest version from GitHub
-        const { stdout: currentPath } = await execAsync('readlink -f /usr/bin/kiosk-webui');
-        const tempPath = '/tmp/kiosk-webui-new.py';
-        
-        await execAsync(`wget -O ${tempPath} https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/kiosk-webui.py`);
-        
-        // Backup current version
-        await execAsync(`cp ${currentPath} ${currentPath}.backup`);
-        
-        // Install new version
-        await execAsync(`cp ${tempPath} ${currentPath}`);
-        await execAsync('systemctl restart kiosk-webui');
-        
-        return NextResponse.json({ 
-          success: true, 
-          message: 'Kiosk WebUI updated successfully' 
-        });
-      } catch (error) {
-        console.error('Failed to update Kiosk WebUI:', error);
-        return NextResponse.json(
-          { error: 'Failed to update Kiosk WebUI' },
-          { status: 500 }
-        );
-      }
-    }
-
     // Module updates
     if (type.startsWith('module:')) {
       const moduleName = type.replace('module:', '');
