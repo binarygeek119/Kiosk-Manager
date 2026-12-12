@@ -242,7 +242,8 @@ func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
 	out := r.FormValue("output")
 	mode := r.FormValue("mode")
 	rot := r.FormValue("rotation")
-	displays.Apply(out, mode, rot)
+	pos := r.FormValue("pos")
+	displays.Apply(out, mode, rot, pos)
 	http.Redirect(w, r, "/screens", http.StatusSeeOther)
 }
 

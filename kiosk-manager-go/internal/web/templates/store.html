@@ -6,6 +6,12 @@
 <strong>{{.Name}}</strong> v{{.Version}}<br/>
 {{.Description}}<br/>
 <small>{{.Author}}</small>
+<form method="post" action="/store/install">
+<input type="hidden" name="name" value="{{.Name}}"/>
+<input type="hidden" name="downloadUrl" value="{{.DownloadURL}}"/>
+<input type="hidden" name="repository" value="{{.RepositoryURL}}"/>
+<button type="submit">Install</button>
+</form>
 </div>
 {{else}}
 <p>No plugins found.</p>

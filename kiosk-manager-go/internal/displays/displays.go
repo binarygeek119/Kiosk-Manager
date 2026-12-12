@@ -75,13 +75,16 @@ func ToJSON(outputs []Output) string {
 	return string(b)
 }
 
-func Apply(output, mode, rotation string) error {
+func Apply(output, mode, rotation, pos string) error {
 	args := []string{"--output", output}
 	if mode != "" && mode != "auto" {
 		args = append(args, "--mode", mode)
 	}
 	if rotation != "" && rotation != "normal" {
 		args = append(args, "--rotate", rotation)
+	}
+	if pos != "" && pos != "auto" {
+		args = append(args, "--pos", pos)
 	}
 	cmd := exec.Command("xrandr", args...)
 	env := os.Environ()
