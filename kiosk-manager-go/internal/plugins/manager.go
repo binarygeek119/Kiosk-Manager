@@ -33,9 +33,11 @@ func PluginDir() string {
 	return "/var/lib/kiosk-manager/plugins"
 }
 
+func ConfigDir() string { return filepath.Join(PluginDir(), "config") }
+
 func readManifest(name string) (map[string]any, error) {
 	dir := filepath.Join(PluginDir(), name)
-	configDir := filepath.Join(dir, "config")
+	configDir := ConfigDir()
 	if err := os.MkdirAll(configDir, 0750); err != nil {
 		return nil, err
 	}
@@ -75,7 +77,7 @@ func StartPlugin(name string) error {
 		port = int(p)
 	}
 	dir := filepath.Join(PluginDir(), name)
-	configDir := filepath.Join(dir, "config")
+	configDir := ConfigDir()
 	if err := os.MkdirAll(configDir, 0750); err != nil {
 		return err
 	}
@@ -104,6 +106,9 @@ func StartPlugin(name string) error {
 }
 
 func migrateLegacyData(dir, configDir string) {
+	if legacyConfig := filepath.Join(dir, "config"); legacyConfig != configDir {
+		copyTree(legacyConfig, configDir)
+	}
 	legacyPosters := filepath.Join(dir, "posters")
 	if _, err := os.Stat(legacyPosters); err == nil {
 		copyTree(legacyPosters, filepath.Join(configDir, "posters"))

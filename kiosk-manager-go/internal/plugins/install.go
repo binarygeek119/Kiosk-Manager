@@ -24,6 +24,10 @@ func Install(name, downloadURL, repository string) error {
 	if v := os.Getenv("KIOSK_PLUGIN_DIR"); v != "" {
 		pluginDir = v
 	}
+	configDir := filepath.Join(pluginDir, "config")
+	if err := os.MkdirAll(configDir, 0750); err != nil {
+		return err
+	}
 	target := filepath.Join(pluginDir, name)
 	staging := filepath.Join(pluginDir, "."+name+".staging")
 	os.RemoveAll(staging)
@@ -94,7 +98,7 @@ func Install(name, downloadURL, repository string) error {
 		cmd.Dir = staging
 		cmd.Run() // best effort
 	}
-	migrateLegacyData(target, filepath.Join(target, "config"))
+	migrateLegacyData(target, configDir)
 	backup := target + ".backup-" + strconv.FormatInt(time.Now().UnixNano(), 10)
 	if _, err := os.Stat(target); err == nil {
 		if err := os.Rename(target, backup); err != nil {
@@ -107,11 +111,12 @@ func Install(name, downloadURL, repository string) error {
 		os.RemoveAll(staging)
 		return err
 	}
-	// Preserve every user-owned file under config across updates: databases,
-	// posters, artwork, caches, and plugin-specific files.
+	// Migrate legacy per-plugin data into the shared persistent config root.
 	if _, err := os.Stat(backup); err == nil {
-		copyTree(filepath.Join(backup, "config"), filepath.Join(target, "config"))
+		migrateLegacyData(backup, configDir)
 	}
+	migrateLegacyData(target, configDir)
+	os.RemoveAll(filepath.Join(target, "config"))
 	os.RemoveAll(backup)
 	// register in db handled by caller (web layer)
 	return nil
