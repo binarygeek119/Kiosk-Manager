@@ -46,7 +46,7 @@ Plugins repository: [github.com/binarygeek119/Kiosk-Manager-Plugins](https://git
 
 ## Requirements
 
-- Ubuntu 24.04.4 LTS with root/sudo
+- Ubuntu 24.04.4 LTS or Fedora Server/Desktop with root/sudo
 - Node.js 22+
 - At least one physical display
 - Network access for installation
