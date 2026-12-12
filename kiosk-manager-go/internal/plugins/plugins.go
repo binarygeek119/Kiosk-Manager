@@ -4,7 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	urlpkg "net/url"
+	"strconv"
 	"strings"
+	"time"
 )
 
 type Plugin struct {
@@ -29,7 +32,19 @@ func FetchManifest(url string) ([]Plugin, error) {
 			url = strings.TrimSuffix(url, "/") + "/manifest.json"
 		}
 	}
-	resp, err := http.Get(url)
+	parsed, err := urlpkg.Parse(url)
+	if err != nil {
+		return nil, err
+	}
+	query := parsed.Query()
+	query.Set("km_cache", strconv.FormatInt(time.Now().UnixNano(), 10))
+	parsed.RawQuery = query.Encode()
+	request, err := http.NewRequest(http.MethodGet, parsed.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Cache-Control", "no-cache")
+	resp, err := http.DefaultClient.Do(request)
 	if err != nil {
 		return nil, err
 	}
