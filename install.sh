@@ -55,7 +55,8 @@ fi
 
 APP_TMP="$(mktemp)"
 curl -fsSL -o "$APP_TMP" "$URL"
-install -m 755 "$APP_TMP" "$INSTALL_DIR/kiosk-manager"
+chmod 755 "$APP_TMP"
+mv -f "$APP_TMP" "$INSTALL_DIR/kiosk-manager"
 rm -f "$APP_TMP"
 chmod 755 "$INSTALL_DIR/kiosk-manager"
 
