@@ -325,6 +325,7 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	r.ParseForm()
 	outputs, _ := displays.Detect()
+	applySavedScreenLayout(outputs)
 	var launchError string
 	for i, output := range outputs {
 		suffix := fmt.Sprintf("_%d", i)
@@ -350,6 +351,20 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/displays?error="+url.QueryEscape(launchError), http.StatusSeeOther)
 	} else {
 		http.Redirect(w, r, "/displays?saved=1", http.StatusSeeOther)
+	}
+}
+
+func applySavedScreenLayout(outputs []displays.Output) {
+	items := make([]displays.LayoutItem, 0, len(outputs))
+	for _, output := range outputs {
+		setting := db.GetScreen(output.Name)
+		if !setting.Enabled {
+			continue
+		}
+		items = append(items, displays.LayoutItem{Output: output.Name, Mode: setting.Resolution, Rotation: setting.Rotation, Position: setting.Position})
+	}
+	if len(items) > 0 {
+		displays.ApplyLayout(items)
 	}
 }
 
