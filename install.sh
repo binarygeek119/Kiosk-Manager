@@ -30,7 +30,7 @@ install_deps() {
     apt-get update -y
     apt-get install -y --no-install-recommends x11-xserver-utils curl ca-certificates
   else
-    dnf install -y xorg-x11-server-utils curl ca-certificates
+    dnf install -y xrandr curl ca-certificates
   fi
 }
 
