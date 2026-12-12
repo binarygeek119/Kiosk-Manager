@@ -472,10 +472,12 @@ func storeInstallHandler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/store", http.StatusSeeOther)
 		return
 	}
+	kmplugins.StopPlugin(name)
 	if err := kmplugins.Install(name, downloadURL, repository); err != nil {
 		http.Redirect(w, r, "/store", http.StatusSeeOther)
 		return
 	}
+	kmplugins.StartPlugin(name)
 	// read manifest
 	pluginDir := "/var/lib/kiosk-manager/plugins"
 	if v := os.Getenv("KIOSK_PLUGIN_DIR"); v != "" {
