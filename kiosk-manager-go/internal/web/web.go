@@ -601,6 +601,7 @@ func storeInstallHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	manifestStr := string(manifestBytes)
 	db.RegisterPlugin(name, version, repository, manifestStr)
+	kmplugins.StartPlugin(name)
 	http.Redirect(w, r, "/store?message="+url.QueryEscape("Plugin installed successfully."), http.StatusSeeOther)
 }
 
