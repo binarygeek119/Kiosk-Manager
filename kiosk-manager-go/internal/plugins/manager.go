@@ -93,6 +93,10 @@ func StartPlugin(name string) error {
 	}
 	migrateLegacyData(dir, configDir)
 	bin := filepath.Join(dir, entry)
+	if _, err := os.Stat(bin); err != nil {
+		bin = filepath.Join(dir, name)
+		entry = name
+	}
 	// ensure executable bit is set for packaged binaries
 	os.Chmod(bin, 0755)
 	token := randomToken()
