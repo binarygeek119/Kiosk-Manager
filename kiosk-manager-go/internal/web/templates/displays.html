@@ -2,7 +2,7 @@
 <div class="card">
 <h1>Displays</h1>
 <p>Assign browser URLs or installed plugins to each screen.</p>
-{{if .Message}}<p class="error">Browser launch error: {{.Message}}</p>{{end}}
+{{if .Message}}<p class="{{if .MessageError}}error{{else}}success{{end}}">{{.Message}}</p>{{end}}
 <form method="post" action="/displays/save">
 {{range $i, $display := .Displays}}
 <div class="card">

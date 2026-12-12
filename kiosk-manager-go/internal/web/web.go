@@ -119,7 +119,7 @@ func screensHandler(w http.ResponseWriter, r *http.Request) {
 	if message == "" && r.URL.Query().Get("saved") == "1" {
 		message = "Screen settings saved to the database."
 	}
-	Render(w, "screens.html", map[string]any{"Content": "screens_content", "Title": "Screens", "User": username(r), "Screens": views, "Positions": positions, "Message": message})
+	Render(w, "screens.html", map[string]any{"Content": "screens_content", "Title": "Screens", "User": username(r), "Screens": views, "Positions": positions, "Message": message, "MessageError": r.URL.Query().Get("error") != ""})
 }
 
 func dockerHandler(w http.ResponseWriter, r *http.Request) {
@@ -147,7 +147,7 @@ func displaysHandler(w http.ResponseWriter, r *http.Request) {
 	if message == "" && r.URL.Query().Get("saved") == "1" {
 		message = "Display settings saved to the database."
 	}
-	Render(w, "displays.html", map[string]any{"Content": "displays_content", "Title": "Displays", "User": username(r), "Displays": views, "Plugins": db.InstalledPluginNames(), "Message": message})
+	Render(w, "displays.html", map[string]any{"Content": "displays_content", "Title": "Displays", "User": username(r), "Displays": views, "Plugins": db.InstalledPluginNames(), "Message": message, "MessageError": r.URL.Query().Get("error") != ""})
 }
 
 func pluginsHandler(w http.ResponseWriter, r *http.Request) {
