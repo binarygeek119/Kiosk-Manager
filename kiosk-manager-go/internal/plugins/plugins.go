@@ -37,6 +37,13 @@ func FetchManifest(url string) ([]Plugin, error) {
 	if err != nil {
 		return nil, err
 	}
+	if parsed.Host == "raw.githubusercontent.com" {
+		parts := strings.Split(strings.Trim(parsed.Path, "/"), "/")
+		if len(parts) >= 4 {
+			url = "https://github.com/" + parts[0] + "/" + parts[1] + "/raw/refs/heads/" + parts[2] + "/" + strings.Join(parts[3:], "/")
+			parsed, _ = urlpkg.Parse(url)
+		}
+	}
 	query := parsed.Query()
 	query.Set("km_cache", strconv.FormatInt(time.Now().UnixNano(), 10))
 	parsed.RawQuery = query.Encode()
