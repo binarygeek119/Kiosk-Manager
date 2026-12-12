@@ -7,6 +7,7 @@ import (
 
 	"github.com/binarygeek119/Kiosk-Manager/internal/auth"
 	"github.com/binarygeek119/Kiosk-Manager/internal/db"
+	"github.com/binarygeek119/Kiosk-Manager/internal/plugins"
 	"github.com/binarygeek119/Kiosk-Manager/internal/web"
 )
 
@@ -26,6 +27,16 @@ func main() {
 	}
 
 	auth.InitSessionKey()
+	// start installed plugins
+	rows, _ := db.DB.Query("SELECT name FROM plugins WHERE enabled = 1")
+	if rows != nil {
+		for rows.Next() {
+			var name string
+			rows.Scan(&name)
+			plugins.StartPlugin(name)
+		}
+		rows.Close()
+	}
 	web.LoadTemplates()
 
 	mux := http.NewServeMux()

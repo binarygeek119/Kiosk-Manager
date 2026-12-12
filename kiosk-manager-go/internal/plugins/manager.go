@@ -1,0 +1,127 @@
+package plugins
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+)
+
+type InstalledPlugin struct {
+	Name    string
+	Version string
+	Dir     string
+	Port    int
+	Cmd     *exec.Cmd
+}
+
+var running = map[string]*InstalledPlugin{}
+
+func PluginDir() string {
+	if v := os.Getenv("KIOSK_PLUGIN_DIR"); v != "" {
+		return v
+	}
+	return "/var/lib/kiosk-manager/plugins"
+}
+
+func readManifest(name string) (map[string]any, error) {
+	dir := filepath.Join(PluginDir(), name)
+	b, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
+	if err != nil {
+		return nil, err
+	}
+	var m map[string]any
+	if err := json.Unmarshal(b, &m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+func StartPlugin(name string) error {
+	if existing, ok := running[name]; ok {
+		if existing.Cmd != nil && existing.Cmd.Process != nil {
+			existing.Cmd.Process.Kill()
+		}
+		delete(running, name)
+	}
+	m, err := readManifest(name)
+	if err != nil {
+		return err
+	}
+	runtime, _ := m["runtime"].(string)
+	if runtime != "process" {
+		return nil
+	}
+	entry, _ := m["entry"].(string)
+	if entry == "" {
+		entry = "index.js"
+	}
+	port := 9890
+	if p, ok := m["port"].(float64); ok {
+		port = int(p)
+	}
+	dir := filepath.Join(PluginDir(), name)
+	bin := filepath.Join(dir, entry)
+	cmd := exec.Command(bin)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "PORT="+strconv.Itoa(port))
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		// fallback to node if binary not executable
+		cmd = exec.Command("node", entry)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "PORT="+strconv.Itoa(port))
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		if err := cmd.Start(); err != nil {
+			return err
+		}
+	}
+	running[name] = &InstalledPlugin{Name: name, Dir: dir, Port: port, Cmd: cmd}
+	return nil
+}
+
+func StopPlugin(name string) {
+	if p, ok := running[name]; ok {
+		if p.Cmd != nil && p.Cmd.Process != nil {
+			p.Cmd.Process.Kill()
+		}
+		delete(running, name)
+	}
+}
+
+func ProxyPlugin(w http.ResponseWriter, r *http.Request, name string) {
+	if _, ok := running[name]; !ok {
+		if err := StartPlugin(name); err != nil {
+			http.Error(w, "plugin not running", 502)
+			return
+		}
+	}
+	p := running[name]
+	if p == nil {
+		http.Error(w, "plugin not running", 502)
+		return
+	}
+	target, _ := url.Parse(fmt.Sprintf("http://127.0.0.1:%d", p.Port))
+	proxy := httputil.NewSingleHostReverseProxy(target)
+	proxy.ServeHTTP(w, r)
+}
+
+func ServePluginUI(w http.ResponseWriter, r *http.Request, name string) {
+	dir := filepath.Join(PluginDir(), name)
+	manifestBytes, _ := os.ReadFile(filepath.Join(dir, "manifest.json"))
+	var m map[string]any
+	json.Unmarshal(manifestBytes, &m)
+	ui, _ := m["ui"].(map[string]any)
+	entry, _ := ui["entry"].(string)
+	if entry == "" {
+		entry = "ui/index.html"
+	}
+	http.ServeFile(w, r, filepath.Join(dir, entry))
+}

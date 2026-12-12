@@ -12,7 +12,7 @@ import (
 	"github.com/binarygeek119/Kiosk-Manager/internal/db"
 	"github.com/binarygeek119/Kiosk-Manager/internal/displays"
 	"github.com/binarygeek119/Kiosk-Manager/internal/docker"
-	"github.com/binarygeek119/Kiosk-Manager/internal/plugins"
+	kmplugins "github.com/binarygeek119/Kiosk-Manager/internal/plugins"
 	"github.com/binarygeek119/Kiosk-Manager/internal/updates"
 )
 
@@ -55,6 +55,8 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/docker/compose", guard(dockerComposeHandler))
 	mux.HandleFunc("/displays", guard(displaysHandler))
 	mux.HandleFunc("/plugins", guard(pluginsHandler))
+	mux.HandleFunc("/plugins/{name}", guard(pluginUIHandler))
+	mux.HandleFunc("/plugins/{name}/proxy/{path...}", guard(pluginProxyHandler))
 	mux.HandleFunc("/store", guard(storeHandler))
 	mux.HandleFunc("/store/install", guard(storeInstallHandler))
 	mux.HandleFunc("/updates", guard(updatesHandler))
@@ -90,7 +92,7 @@ func pluginsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func storeHandler(w http.ResponseWriter, r *http.Request) {
-	pl, _ := plugins.FetchManifest("https://github.com/binarygeek119/Kiosk-Manager-Plugins")
+	pl, _ := kmplugins.FetchManifest("https://github.com/binarygeek119/Kiosk-Manager-Plugins")
 	Render(w, "store.html", map[string]any{"Title": "Plugin Store", "User": username(r), "Plugins": pl})
 }
 
@@ -260,7 +262,7 @@ func storeInstallHandler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/store", http.StatusSeeOther)
 		return
 	}
-	if err := plugins.Install(name, downloadURL, repository); err != nil {
+	if err := kmplugins.Install(name, downloadURL, repository); err != nil {
 		http.Redirect(w, r, "/store", http.StatusSeeOther)
 		return
 	}
@@ -279,6 +281,16 @@ func storeInstallHandler(w http.ResponseWriter, r *http.Request) {
 	manifestStr := string(manifestBytes)
 	db.RegisterPlugin(name, version, repository, manifestStr)
 	http.Redirect(w, r, "/plugins", http.StatusSeeOther)
+}
+
+func pluginUIHandler(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	kmplugins.ServePluginUI(w, r, name)
+}
+
+func pluginProxyHandler(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	kmplugins.ProxyPlugin(w, r, name)
 }
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {
