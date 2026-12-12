@@ -61,7 +61,7 @@ curl -fsSL https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/in
 Uninstall:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/uninstall.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/uninstall-kiosk.sh | sudo bash
 ```
 
 ## Quick Install
