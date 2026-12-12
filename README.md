@@ -55,6 +55,7 @@ Plugins repository: [github.com/binarygeek119/Kiosk-Manager-Plugins](https://git
 
 Copy and paste this command to install Kiosk Manager automatically:
 
+For Ubuntu:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/install.sh | sudo bash
 ```
