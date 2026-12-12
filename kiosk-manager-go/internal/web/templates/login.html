@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Login - Kiosk Manager</title>
+<style>
+body { margin:0; font-family:system-ui,sans-serif; background:#0f172a; color:#e2e8f0; display:flex; align-items:center; justify-content:center; min-height:100vh; }
+.card { background:#1e293b; padding:2rem; border-radius:.5rem; width:320px; }
+input { width:100%; padding:.5rem; margin:.5rem 0; border-radius:.375rem; border:1px solid #334155; background:#0f172a; color:#e2e8f0; }
+button { width:100%; background:#2563eb; color:#fff; border:0; padding:.6rem; border-radius:.375rem; cursor:pointer; }
+.error { color:#f87171; margin-bottom:.5rem; }
+</style>
+</head>
+<body>
+<div class="card">
+<h2>Kiosk Manager</h2>
+{{if .Error}}<p class="error">{{.Error}}</p>{{end}}
+<form method="post" action="/login">
+<label>Username</label><input name="username" required/>
+<label>Password</label><input name="password" type="password" required/>
+<button type="submit">Login</button>
+</form>
+</div>
+</body>
+</html>

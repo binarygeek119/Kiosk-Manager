@@ -1,0 +1,154 @@
+package web
+
+import (
+	"embed"
+	"html/template"
+	"net/http"
+
+	"github.com/binarygeek119/Kiosk-Manager/internal/auth"
+	"github.com/binarygeek119/Kiosk-Manager/internal/db"
+)
+
+//go:embed templates/*.html
+var templateFS embed.FS
+
+var templates *template.Template
+
+func LoadTemplates() {
+	templates = template.Must(template.ParseFS(templateFS, "templates/*.html"))
+}
+
+func Render(w http.ResponseWriter, name string, data any) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := templates.ExecuteTemplate(w, name, data); err != nil {
+		http.Error(w, err.Error(), 500)
+	}
+}
+
+func guard(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		n, _ := db.UserCount()
+		if n == 0 {
+			http.Redirect(w, r, "/setup", http.StatusSeeOther)
+			return
+		}
+		auth.RequireAuth(next)(w, r)
+	}
+}
+
+func Routes(mux *http.ServeMux) {
+	mux.HandleFunc("/login", loginHandler)
+	mux.HandleFunc("/setup", setupHandler)
+	mux.HandleFunc("/logout", logoutHandler)
+	mux.HandleFunc("/", guard(dashboardHandler))
+	mux.HandleFunc("/screens", guard(screensHandler))
+	mux.HandleFunc("/docker", guard(dockerHandler))
+	mux.HandleFunc("/displays", guard(displaysHandler))
+	mux.HandleFunc("/plugins", guard(pluginsHandler))
+	mux.HandleFunc("/store", guard(storeHandler))
+	mux.HandleFunc("/updates", guard(updatesHandler))
+	mux.HandleFunc("/system", guard(systemHandler))
+	mux.HandleFunc("/about", guard(aboutHandler))
+}
+
+func dashboardHandler(w http.ResponseWriter, r *http.Request) {
+	Render(w, "dashboard.html", map[string]any{"User": username(r)})
+}
+
+func screensHandler(w http.ResponseWriter, r *http.Request) {
+	Render(w, "page.html", map[string]any{"Title": "Screens", "User": username(r)})
+}
+
+func dockerHandler(w http.ResponseWriter, r *http.Request) {
+	Render(w, "page.html", map[string]any{"Title": "Docker", "User": username(r)})
+}
+
+func displaysHandler(w http.ResponseWriter, r *http.Request) {
+	Render(w, "page.html", map[string]any{"Title": "Displays", "User": username(r)})
+}
+
+func pluginsHandler(w http.ResponseWriter, r *http.Request) {
+	Render(w, "page.html", map[string]any{"Title": "Plugins", "User": username(r)})
+}
+
+func storeHandler(w http.ResponseWriter, r *http.Request) {
+	Render(w, "page.html", map[string]any{"Title": "Plugin Store", "User": username(r)})
+}
+
+func updatesHandler(w http.ResponseWriter, r *http.Request) {
+	Render(w, "page.html", map[string]any{"Title": "Updates", "User": username(r)})
+}
+
+func systemHandler(w http.ResponseWriter, r *http.Request) {
+	Render(w, "page.html", map[string]any{"Title": "System", "User": username(r)})
+}
+
+func aboutHandler(w http.ResponseWriter, r *http.Request) {
+	Render(w, "page.html", map[string]any{"Title": "About", "User": username(r)})
+}
+
+func username(r *http.Request) string {
+	u, _ := auth.UsernameFromRequest(r)
+	return u
+}
+
+func loginHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method == "POST" {
+		r.ParseForm()
+		user := r.FormValue("username")
+		pass := r.FormValue("password")
+		_, hash, err := db.GetUser(user)
+		if err == nil && auth.CheckPassword(hash, pass) {
+			auth.CreateSession(w, user)
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+			return
+		}
+		Render(w, "login.html", map[string]any{"Error": "Invalid credentials"})
+		return
+	}
+	Render(w, "login.html", nil)
+}
+
+func setupHandler(w http.ResponseWriter, r *http.Request) {
+	n, _ := db.UserCount()
+	if n > 0 {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+	if r.Method == "POST" {
+		r.ParseForm()
+		user := r.FormValue("username")
+		pass := r.FormValue("password")
+		confirm := r.FormValue("confirm")
+		if user == "" || pass == "" {
+			Render(w, "setup.html", map[string]any{"Error": "Username and password required"})
+			return
+		}
+		if pass != confirm {
+			Render(w, "setup.html", map[string]any{"Error": "Passwords do not match"})
+			return
+		}
+		if err := auth.ValidatePassword(user, pass); err != nil {
+			Render(w, "setup.html", map[string]any{"Error": err.Error()})
+			return
+		}
+		hash, err := auth.HashPassword(pass)
+		if err != nil {
+			Render(w, "setup.html", map[string]any{"Error": "Failed to hash password"})
+			return
+		}
+		if err := db.CreateUser(user, hash); err != nil {
+			Render(w, "setup.html", map[string]any{"Error": "Failed to create user"})
+			return
+		}
+		auth.CreateSession(w, user)
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	Render(w, "setup.html", nil)
+}
+
+func logoutHandler(w http.ResponseWriter, r *http.Request) {
+	auth.Logout(w)
+	http.Redirect(w, r, "/login", http.StatusSeeOther)
+}
