@@ -97,7 +97,9 @@ function initializeDatabase(): Database.Database {
   `);
 
   db.prepare(`INSERT OR IGNORE INTO plugin_repositories (name, url) VALUES (?, ?)`)
-    .run('Official', 'https://github.com/binarygeek119/Kiosk-Manager-Plugins');
+    .run('Official', 'https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager-Plugins/main/manifest.json');
+  db.prepare(`UPDATE plugin_repositories SET url = ? WHERE name = 'Official' AND url = ?`)
+    .run('https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager-Plugins/main/manifest.json', 'https://github.com/binarygeek119/Kiosk-Manager-Plugins');
 
   const composeColumns = db.prepare('PRAGMA table_info(compose_files)').all() as Array<{ name: string }>;
   if (!composeColumns.some(column => column.name === 'auto_start')) {

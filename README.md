@@ -4,6 +4,8 @@
 
 Repository: [github.com/binarygeek119/ubuntudisplayos](https://github.com/binarygeek119/ubuntudisplayos)
 
+Plugins repository: [github.com/binarygeek119/Kiosk-Manager-Plugins](https://github.com/binarygeek119/Kiosk-Manager-Plugins)
+
 **Discord:** https://discord.gg/AEhVjqX4Af — community and kiosk discussion.
 
 > Built purely with AI assistance.
@@ -49,6 +51,20 @@ Repository: [github.com/binarygeek119/ubuntudisplayos](https://github.com/binary
 - At least one physical display
 - Network access for installation
 
+## One-Line Install
+
+Copy and paste this command to install Kiosk Manager automatically:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/binarygeek119/ubuntudisplayos/main/install.sh | sudo bash
+```
+
+For Fedora:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/binarygeek119/ubuntudisplayos/main/install-fedora.sh | sudo bash
+```
+
 ## Quick Install
 
 On the Ubuntu machine:
@@ -58,6 +74,13 @@ git clone https://github.com/binarygeek119/ubuntudisplayos.git
 cd ubuntudisplayos
 chmod +x install.sh
 sudo ./install.sh
+```
+
+For Fedora Server/Desktop systems, use the Fedora installer instead:
+
+```bash
+chmod +x install-fedora.sh
+sudo ./install-fedora.sh
 ```
 
 The installer will:

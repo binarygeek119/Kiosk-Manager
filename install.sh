@@ -58,6 +58,20 @@ check_os() {
     log "Detected OS: $ID $VERSION_ID"
 }
 
+# Optionally install Docker
+install_docker() {
+    if command -v docker &>/dev/null; then
+        log "Docker already installed: $(docker --version)"
+        return
+    fi
+
+    log "Installing Docker..."
+    apt-get update -y
+    apt-get install -y docker.io
+    systemctl enable --now docker
+    log "Docker installed: $(docker --version)"
+}
+
 # Install Node.js
 install_nodejs() {
     if command -v node &>/dev/null; then
@@ -168,11 +182,16 @@ install_app() {
 # Create systemd service
 create_systemd_service() {
     log "Creating systemd service..."
-    
+
+    AFTER_UNITS="network.target"
+    if command -v docker &>/dev/null; then
+        AFTER_UNITS="network.target docker.service"
+    fi
+
     cat > "/etc/systemd/system/${SERVICE_NAME}.service" <<EOF
 [Unit]
 Description=Kiosk Manager
-After=network.target docker.service
+After=${AFTER_UNITS}
 
 [Service]
 Type=simple
@@ -252,9 +271,26 @@ start_service() {
 # Main installation flow
 main() {
     log "Starting Kiosk Manager installation..."
-    
+
     check_root
     check_os
+
+    # Walkthrough: optional Docker installation
+    INSTALL_DOCKER="${INSTALL_DOCKER:-}"
+    if [ -z "$INSTALL_DOCKER" ]; then
+        echo
+        read -r -p "Do you want to install Docker for container management? [y/N] " reply
+        case "$reply" in
+            [Yy]*) INSTALL_DOCKER=1 ;;
+            *) INSTALL_DOCKER=0 ;;
+        esac
+    fi
+    if [ "$INSTALL_DOCKER" = "1" ]; then
+        install_docker
+    else
+        warn "Skipping Docker installation. Docker features will be unavailable."
+    fi
+
     install_nodejs
     create_directories
     install_app
