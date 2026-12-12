@@ -72,6 +72,16 @@ EOF
 
 systemctl daemon-reload
 systemctl enable "$SERVICE_NAME"
-systemctl restart "$SERVICE_NAME"
+if ! systemctl restart "$SERVICE_NAME"; then
+  echo "Service failed to start. Recent logs:" >&2
+  journalctl -u "$SERVICE_NAME" -n 50 --no-pager >&2 || true
+  exit 1
+fi
+sleep 2
+if ! systemctl is-active --quiet "$SERVICE_NAME"; then
+  echo "Service is not running. Recent logs:" >&2
+  journalctl -u "$SERVICE_NAME" -n 50 --no-pager >&2 || true
+  exit 1
+fi
 
 echo "Kiosk Manager installed. Access http://$(hostname -I | awk '{print $1}'):8780"
