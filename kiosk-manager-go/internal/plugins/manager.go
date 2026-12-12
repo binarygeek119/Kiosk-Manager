@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -34,6 +35,11 @@ func PluginDir() string {
 
 func readManifest(name string) (map[string]any, error) {
 	dir := filepath.Join(PluginDir(), name)
+	configDir := filepath.Join(dir, "config")
+	if err := os.MkdirAll(configDir, 0750); err != nil {
+		return nil, err
+	}
+	migrateLegacyData(dir, configDir)
 	b, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if err != nil {
 		return nil, err
@@ -69,19 +75,24 @@ func StartPlugin(name string) error {
 		port = int(p)
 	}
 	dir := filepath.Join(PluginDir(), name)
+	configDir := filepath.Join(dir, "config")
+	if err := os.MkdirAll(configDir, 0750); err != nil {
+		return err
+	}
+	migrateLegacyData(dir, configDir)
 	bin := filepath.Join(dir, entry)
 	// ensure executable bit is set for packaged binaries
 	os.Chmod(bin, 0755)
 	cmd := exec.Command(bin)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "PORT="+strconv.Itoa(port))
+	cmd.Env = append(os.Environ(), "PORT="+strconv.Itoa(port), "KIOSK_PLUGIN_CONFIG="+configDir, "PLUGIN_CONFIG_DIR="+configDir)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Start(); err != nil {
 		// fallback to node if binary not executable
 		cmd = exec.Command("node", entry)
 		cmd.Dir = dir
-		cmd.Env = append(os.Environ(), "PORT="+strconv.Itoa(port))
+		cmd.Env = append(os.Environ(), "PORT="+strconv.Itoa(port), "KIOSK_PLUGIN_CONFIG="+configDir, "PLUGIN_CONFIG_DIR="+configDir)
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		if err := cmd.Start(); err != nil {
@@ -90,6 +101,25 @@ func StartPlugin(name string) error {
 	}
 	running[name] = &InstalledPlugin{Name: name, Dir: dir, Port: port, Cmd: cmd}
 	return nil
+}
+
+func migrateLegacyData(dir, configDir string) {
+	legacyPosters := filepath.Join(dir, "posters")
+	if _, err := os.Stat(legacyPosters); err == nil {
+		copyTree(legacyPosters, filepath.Join(configDir, "posters"))
+		os.RemoveAll(legacyPosters)
+	}
+	entries, _ := os.ReadDir(dir)
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".db") && !strings.HasSuffix(entry.Name(), ".sqlite") && !strings.HasSuffix(entry.Name(), ".sqlite3") {
+			continue
+		}
+		source := filepath.Join(dir, entry.Name())
+		destination := filepath.Join(configDir, entry.Name())
+		if _, err := os.Stat(destination); err != nil {
+			os.Rename(source, destination)
+		}
+	}
 }
 
 func StopPlugin(name string) {
