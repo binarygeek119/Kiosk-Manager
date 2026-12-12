@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+
+SERVICE_NAME="kiosk-manager"
+INSTALL_DIR="/opt/kiosk-manager"
+DATA_DIR="/var/lib/kiosk-manager"
+LOG_DIR="/var/log/kiosk-manager"
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "Run as root: sudo $0" >&2
+  exit 1
+fi
+
+read -r -p "Remove data directory too? [y/N] " reply
+REMOVE_DATA=0
+case "$reply" in [Yy]*) REMOVE_DATA=1 ;; esac
+
+systemctl stop "$SERVICE_NAME" 2>/dev/null || true
+systemctl disable "$SERVICE_NAME" 2>/dev/null || true
+rm -f "/etc/systemd/system/${SERVICE_NAME}.service"
+systemctl daemon-reload
+
+rm -rf "$INSTALL_DIR" "$LOG_DIR"
+if [ "$REMOVE_DATA" = "1" ]; then
+  rm -rf "$DATA_DIR"
+fi
+
+echo "Uninstall complete."
