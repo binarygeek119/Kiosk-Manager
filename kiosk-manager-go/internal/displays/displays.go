@@ -283,8 +283,47 @@ func ApplyLayout(items []LayoutItem) error {
 	}
 	cmd.Env = x11Environment(home)
 	if err := cmd.Run(); err != nil {
+		if fallbackErr := applyWaylandLayout(items, widths); fallbackErr == nil {
+			return nil
+		}
 		if message := strings.TrimSpace(output.String()); message != "" {
-			return fmt.Errorf("xrandr: %s", message)
+			return fmt.Errorf("xrandr: %s (Wayland fallback unavailable; install wlr-randr or use an X11 session)", message)
+		}
+		return err
+	}
+	return nil
+}
+
+func applyWaylandLayout(items []LayoutItem, widths []int) error {
+	path, err := exec.LookPath("wlr-randr")
+	if err != nil {
+		return err
+	}
+	args := []string{}
+	for i, item := range items {
+		args = append(args, "--output", item.Output)
+		if item.Mode != "" && item.Mode != "auto" {
+			args = append(args, "--mode", item.Mode)
+		}
+		transform := map[string]string{"normal": "normal", "left": "90", "right": "270", "inverted": "180"}[strings.ToLower(item.Rotation)]
+		if transform == "" {
+			transform = "normal"
+		}
+		args = append(args, "--transform", transform)
+		// wlr-randr accepts a comma-separated position. Preserve the same
+		// horizontal layout calculated for the X11 backend.
+		x := 0
+		for j := 0; j < i; j++ {
+			x += widths[j]
+		}
+		args = append(args, "--pos", strconv.Itoa(x)+",0")
+	}
+	cmd := exec.Command(path, args...)
+	var output bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &output, &output
+	if err := cmd.Run(); err != nil {
+		if message := strings.TrimSpace(output.String()); message != "" {
+			return fmt.Errorf("wlr-randr: %s", message)
 		}
 		return err
 	}

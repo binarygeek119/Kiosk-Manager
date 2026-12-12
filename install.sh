@@ -30,9 +30,11 @@ install_deps() {
     apt-get update -y
     apt-get install -y --no-install-recommends curl ca-certificates
     apt-get install -y --no-install-recommends x11-xserver-utils 2>/dev/null || true
+    apt-get install -y --no-install-recommends wlr-randr 2>/dev/null || true
   else
     dnf install -y curl ca-certificates
     dnf install -y xrandr 2>/dev/null || true
+    dnf install -y wlr-randr 2>/dev/null || true
   fi
 }
 
