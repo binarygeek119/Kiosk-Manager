@@ -20,7 +20,6 @@ function isCrashPage(url) {
 }
 
 function applyRotation() {
-  if (process.env.KIOSK_BROWSER_SOFTWARE_ROTATION !== '1') return;
   const degrees = { right: 90, left: -90, inverted: 180 }[rotation];
   if (!degrees) return;
   // The rotation comes from the screen configuration, never from the
