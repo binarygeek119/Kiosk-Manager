@@ -33,14 +33,19 @@ func Render(w http.ResponseWriter, name string, data any) {
 		m = map[string]any{}
 	}
 	contentName, _ := m["Content"].(string)
-	if contentName != "" {
-		var buf bytes.Buffer
-		if err := templates.ExecuteTemplate(&buf, contentName, data); err != nil {
+	if contentName == "" {
+		// standalone page (login/setup) renders directly
+		if err := templates.ExecuteTemplate(w, name, data); err != nil {
 			http.Error(w, err.Error(), 500)
-			return
 		}
-		m["ContentHTML"] = template.HTML(buf.String())
+		return
 	}
+	var buf bytes.Buffer
+	if err := templates.ExecuteTemplate(&buf, contentName, data); err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	m["ContentHTML"] = template.HTML(buf.String())
 	if err := templates.ExecuteTemplate(w, "base", data); err != nil {
 		http.Error(w, err.Error(), 500)
 	}
