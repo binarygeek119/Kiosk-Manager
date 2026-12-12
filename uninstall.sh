@@ -11,8 +11,8 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-read -r -p "Remove data directory too? [y/N] " reply
 REMOVE_DATA=0
+read -r -p "Remove data directory too? [y/N] " reply
 case "$reply" in [Yy]*) REMOVE_DATA=1 ;; esac
 
 systemctl stop "$SERVICE_NAME" 2>/dev/null || true
