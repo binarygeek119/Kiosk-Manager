@@ -153,6 +153,17 @@ func ApplyLayout(items []LayoutItem) error {
 		}
 	}
 	args := []string{}
+	hasCenter := false
+	leftTotal := 0
+	for j, other := range items {
+		otherPos := strings.Fields(strings.ToLower(other.Position))
+		if len(otherPos) > 0 && otherPos[0] == "center" {
+			hasCenter = true
+		}
+		if len(otherPos) > 1 && otherPos[0] == "left" {
+			leftTotal += widths[j]
+		}
+	}
 	for _, item := range items {
 		pos := strings.Fields(strings.ToLower(item.Position))
 		if len(pos) == 0 {
@@ -167,7 +178,7 @@ func ApplyLayout(items []LayoutItem) error {
 			}
 			for j, other := range items {
 				otherPos := strings.Fields(strings.ToLower(other.Position))
-				if len(otherPos) > 0 && otherPos[0] == "center" {
+				if hasCenter && len(otherPos) > 0 && otherPos[0] == "center" {
 					x -= widths[j]
 				}
 				if len(otherPos) > 1 && otherPos[0] == "left" {
@@ -182,9 +193,12 @@ func ApplyLayout(items []LayoutItem) error {
 			if len(pos) > 1 {
 				count, _ = strconv.Atoi(pos[1])
 			}
+			if !hasCenter {
+				x = leftTotal
+			}
 			for j, other := range items {
 				otherPos := strings.Fields(strings.ToLower(other.Position))
-				if len(otherPos) > 0 && otherPos[0] == "center" {
+				if hasCenter && len(otherPos) > 0 && otherPos[0] == "center" {
 					x += widths[j]
 				}
 				if len(otherPos) > 1 && otherPos[0] == "right" {
