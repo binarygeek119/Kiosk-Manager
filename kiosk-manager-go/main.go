@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"runtime"
 
 	"github.com/binarygeek119/Kiosk-Manager/internal/auth"
 	"github.com/binarygeek119/Kiosk-Manager/internal/db"
@@ -12,7 +13,7 @@ import (
 )
 
 func main() {
-	if os.Geteuid() != 0 {
+	if runtime.GOOS != "windows" && os.Geteuid() != 0 {
 		fmt.Fprintln(os.Stderr, "Kiosk Manager must be run as root.")
 		os.Exit(1)
 	}
