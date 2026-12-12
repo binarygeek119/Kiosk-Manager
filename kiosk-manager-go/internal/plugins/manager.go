@@ -86,15 +86,16 @@ func StartPlugin(name string) error {
 	// ensure executable bit is set for packaged binaries
 	os.Chmod(bin, 0755)
 	cmd := exec.Command(bin)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "PORT="+strconv.Itoa(port), "KIOSK_PLUGIN_CONFIG="+configDir, "PLUGIN_CONFIG_DIR="+configDir)
+	cmd.Dir = configDir
+	pluginEnv := append(os.Environ(), "PORT="+strconv.Itoa(port), "KIOSK_PLUGIN_CONFIG="+configDir, "PLUGIN_CONFIG_DIR="+configDir, "KIOSK_PLUGIN_ROOT="+dir, "HOME="+configDir, "XDG_CONFIG_HOME="+configDir, "XDG_DATA_HOME="+configDir, "XDG_CACHE_HOME="+filepath.Join(configDir, "cache"))
+	cmd.Env = pluginEnv
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Start(); err != nil {
 		// fallback to node if binary not executable
-		cmd = exec.Command("node", entry)
-		cmd.Dir = dir
-		cmd.Env = append(os.Environ(), "PORT="+strconv.Itoa(port), "KIOSK_PLUGIN_CONFIG="+configDir, "PLUGIN_CONFIG_DIR="+configDir)
+		cmd = exec.Command("node", filepath.Join(dir, entry))
+		cmd.Dir = configDir
+		cmd.Env = pluginEnv
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		if err := cmd.Start(); err != nil {

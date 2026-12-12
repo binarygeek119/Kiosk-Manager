@@ -10,9 +10,10 @@ import (
 )
 
 type Context struct {
-	Name          string
-	Manifest      map[string]any
-	DataDirectory string
+	Name            string
+	Manifest        map[string]any
+	DataDirectory   string
+	ConfigDirectory string
 }
 
 // ConfigDirectory returns the persistent per-plugin data directory. Plugin
