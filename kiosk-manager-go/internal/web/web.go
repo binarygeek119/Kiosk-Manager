@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/binarygeek119/Kiosk-Manager/internal/auth"
@@ -84,6 +85,9 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/plugins", guard(pluginsHandler))
 	mux.HandleFunc("/plugins/action", guard(pluginActionHandler))
 	mux.HandleFunc("/plugins/check-updates", guard(pluginCheckUpdatesHandler))
+	mux.HandleFunc("/plugins/{name}/manifest", guard(pluginManifestHandler))
+	mux.HandleFunc("/plugins/{name}/ui", guard(pluginUIHandler))
+	mux.HandleFunc("/plugins/{name}/settings", guard(pluginSettingsHandler))
 	mux.HandleFunc("/plugins/{name}", guard(pluginUIHandler))
 	mux.HandleFunc("/plugins/{name}/proxy/{path...}", guard(pluginProxyHandler))
 	mux.HandleFunc("/store", guard(storeHandler))
@@ -610,9 +614,37 @@ func pluginUIHandler(w http.ResponseWriter, r *http.Request) {
 	kmplugins.ServePluginUI(w, r, name)
 }
 
+func pluginManifestHandler(w http.ResponseWriter, r *http.Request) {
+	kmplugins.ServeManifest(w, r.PathValue("name"))
+}
+
+func pluginSettingsHandler(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	manifest, err := kmplugins.InstalledManifest(name)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	values, _ := kmplugins.Settings(name)
+	Render(w, "plugin-settings.html", map[string]any{"Content": "plugin_settings_content", "Title": manifest.Name + " Settings", "Name": name, "Manifest": manifest, "Values": values})
+}
+
 func pluginProxyHandler(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	kmplugins.ProxyPlugin(w, r, name)
+	path := strings.TrimPrefix(r.PathValue("path"), "/")
+	if path == "events" {
+		kmplugins.ProxyEvents(w, r, name)
+		return
+	}
+	if path == "settings" {
+		kmplugins.SettingsHandler(w, r, name)
+		return
+	}
+	if strings.HasPrefix(path, "static/") {
+		kmplugins.ServeStatic(w, r, name, strings.TrimPrefix(path, "static/"))
+		return
+	}
+	kmplugins.ProxyRoute(w, r, name, path)
 }
 
 func pluginActionHandler(w http.ResponseWriter, r *http.Request) {

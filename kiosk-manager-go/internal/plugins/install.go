@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"encoding/json"
 	"fmt"
+	"github.com/binarygeek119/Kiosk-Manager/sdk"
 	"io"
 	"net/http"
 	"os"
@@ -82,15 +83,16 @@ func Install(name, downloadURL, repository string) error {
 	if err != nil {
 		return err
 	}
-	var manifest map[string]any
+	var manifest sdk.Manifest
 	if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
 		return err
 	}
-	if manifest["name"] != name {
+	if manifest.Name != name {
 		return fmt.Errorf("manifest name mismatch")
 	}
-	if _, ok := manifest["version"]; !ok {
-		return fmt.Errorf("manifest missing version")
+	allowed := map[string]bool{"sys.exec": true, "sys.file": true, "docker": true, "net.out": true}
+	if err := sdk.ValidateManifest(&manifest, "1.5.8", allowed); err != nil {
+		return err
 	}
 	// install deps if package.json
 	if _, err := os.Stat(filepath.Join(staging, "package.json")); err == nil {

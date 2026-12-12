@@ -1,9 +1,11 @@
 package plugins
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"github.com/binarygeek119/Kiosk-Manager/internal/db"
+	"github.com/binarygeek119/Kiosk-Manager/sdk"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -13,14 +15,17 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 type InstalledPlugin struct {
-	Name    string
-	Version string
-	Dir     string
-	Port    int
-	Cmd     *exec.Cmd
+	Name     string
+	Version  string
+	Dir      string
+	Port     int
+	Cmd      *exec.Cmd
+	Manifest sdk.Manifest
+	Token    string
 }
 
 var running = map[string]*InstalledPlugin{}
@@ -35,20 +40,30 @@ func PluginDir() string {
 
 func ConfigDir() string { return filepath.Join(PluginDir(), "config") }
 
-func readManifest(name string) (map[string]any, error) {
+func readManifest(name string) (sdk.Manifest, error) {
 	dir := filepath.Join(PluginDir(), name)
 	configDir := ConfigDir()
 	if err := os.MkdirAll(configDir, 0750); err != nil {
-		return nil, err
+		return sdk.Manifest{}, err
 	}
 	migrateLegacyData(dir, configDir)
 	b, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if err != nil {
-		return nil, err
+		return sdk.Manifest{}, err
 	}
-	var m map[string]any
+	var m sdk.Manifest
 	if err := json.Unmarshal(b, &m); err != nil {
-		return nil, err
+		return sdk.Manifest{}, err
+	}
+	allowed := map[string]bool{"sys.exec": true, "sys.file": true, "docker": true, "net.out": true}
+	if value := os.Getenv("KIOSK_ALLOWED_CAPS"); value != "" {
+		allowed = map[string]bool{}
+		for _, cap := range strings.Split(value, ",") {
+			allowed[strings.TrimSpace(cap)] = true
+		}
+	}
+	if err := sdk.ValidateManifest(&m, "1.5.8", allowed); err != nil {
+		return sdk.Manifest{}, err
 	}
 	return m, nil
 }
@@ -64,18 +79,13 @@ func StartPlugin(name string) error {
 	if err != nil {
 		return err
 	}
-	runtime, _ := m["runtime"].(string)
-	if runtime != "process" {
-		return nil
+	entry := "plugin-binary"
+	if m.Commands != nil {
+		if value, ok := m.Commands["entry"]; ok {
+			entry = value
+		}
 	}
-	entry, _ := m["entry"].(string)
-	if entry == "" {
-		entry = "index.js"
-	}
-	port := 9890
-	if p, ok := m["port"].(float64); ok {
-		port = int(p)
-	}
+	port := m.Port
 	dir := filepath.Join(PluginDir(), name)
 	configDir := ConfigDir()
 	if err := os.MkdirAll(configDir, 0750); err != nil {
@@ -85,9 +95,10 @@ func StartPlugin(name string) error {
 	bin := filepath.Join(dir, entry)
 	// ensure executable bit is set for packaged binaries
 	os.Chmod(bin, 0755)
+	token := randomToken()
 	cmd := exec.Command(bin)
 	cmd.Dir = configDir
-	pluginEnv := append(os.Environ(), "PORT="+strconv.Itoa(port), "KIOSK_PLUGIN_CONFIG="+configDir, "PLUGIN_CONFIG_DIR="+configDir, "KIOSK_PLUGIN_ROOT="+dir, "HOME="+configDir, "XDG_CONFIG_HOME="+configDir, "XDG_DATA_HOME="+configDir, "XDG_CACHE_HOME="+filepath.Join(configDir, "cache"))
+	pluginEnv := append(os.Environ(), "PORT="+strconv.Itoa(port), "KM_PLUGIN_PORT="+strconv.Itoa(port), "KIOSK_PLUGIN_TOKEN="+token, "KM_BASE_URL="+"http://127.0.0.1:8780", "KIOSK_PLUGIN_NAME="+name, "KIOSK_PLUGIN_CONFIG="+configDir, "PLUGIN_CONFIG_DIR="+configDir, "KIOSK_PLUGIN_DATA="+configDir, "KIOSK_PLUGIN_ROOT="+dir, "HOME="+configDir, "XDG_CONFIG_HOME="+configDir, "XDG_DATA_HOME="+configDir, "XDG_CACHE_HOME="+filepath.Join(configDir, "cache"))
 	cmd.Env = pluginEnv
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
@@ -102,8 +113,35 @@ func StartPlugin(name string) error {
 			return err
 		}
 	}
-	running[name] = &InstalledPlugin{Name: name, Dir: dir, Port: port, Cmd: cmd}
+	if err := waitForHandshake(port, token, &m); err != nil {
+		cmd.Process.Kill()
+		return err
+	}
+	running[name] = &InstalledPlugin{Name: name, Dir: dir, Port: port, Cmd: cmd, Manifest: m, Token: token}
 	return nil
+}
+
+func randomToken() string { b := make([]byte, 24); rand.Read(b); return fmt.Sprintf("%x", b) }
+func waitForHandshake(port int, token string, expected *sdk.Manifest) error {
+	client := &http.Client{Timeout: 500 * time.Millisecond}
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		request, _ := http.NewRequest(http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/__meta", port), nil)
+		request.Header.Set("kiosk-token", token)
+		if response, err := client.Do(request); err == nil {
+			var payload struct {
+				OK       bool         `json:"ok"`
+				Manifest sdk.Manifest `json:"manifest"`
+			}
+			json.NewDecoder(response.Body).Decode(&payload)
+			response.Body.Close()
+			if payload.OK && payload.Manifest.Name == expected.Name && payload.Manifest.Version == expected.Version {
+				return nil
+			}
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	return fmt.Errorf("plugin handshake timed out")
 }
 
 func migrateLegacyData(dir, configDir string) {
@@ -176,12 +214,11 @@ func ProxyPlugin(w http.ResponseWriter, r *http.Request, name string) {
 func ServePluginUI(w http.ResponseWriter, r *http.Request, name string) {
 	dir := filepath.Join(PluginDir(), name)
 	manifestBytes, _ := os.ReadFile(filepath.Join(dir, "manifest.json"))
-	var m map[string]any
+	var m sdk.Manifest
 	json.Unmarshal(manifestBytes, &m)
-	ui, _ := m["ui"].(map[string]any)
-	entry, _ := ui["entry"].(string)
-	if entry == "" {
-		entry = "ui/index.html"
+	entry := "ui/index.html"
+	if m.UI != nil && m.UI.Page != "" {
+		entry = m.UI.Page
 	}
 	http.ServeFile(w, r, filepath.Join(dir, entry))
 }
