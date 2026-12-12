@@ -1,0 +1,15 @@
+{{define "content"}}
+<div class="card">
+<h1>Plugin Store</h1>
+{{range .Plugins}}
+<div class="card">
+<strong>{{.Name}}</strong> v{{.Version}}<br/>
+{{.Description}}<br/>
+<small>{{.Author}}</small>
+</div>
+{{else}}
+<p>No plugins found.</p>
+{{end}}
+</div>
+{{end}}
+{{template "base" .}}

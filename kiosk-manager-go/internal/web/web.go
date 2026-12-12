@@ -4,11 +4,14 @@ import (
 	"embed"
 	"html/template"
 	"net/http"
+	"os"
+	"os/exec"
 
 	"github.com/binarygeek119/Kiosk-Manager/internal/auth"
 	"github.com/binarygeek119/Kiosk-Manager/internal/db"
 	"github.com/binarygeek119/Kiosk-Manager/internal/displays"
 	"github.com/binarygeek119/Kiosk-Manager/internal/docker"
+	"github.com/binarygeek119/Kiosk-Manager/internal/plugins"
 )
 
 //go:embed templates/*.html
@@ -52,6 +55,9 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/store", guard(storeHandler))
 	mux.HandleFunc("/updates", guard(updatesHandler))
 	mux.HandleFunc("/system", guard(systemHandler))
+	mux.HandleFunc("/system/reboot", guard(systemActionHandler))
+	mux.HandleFunc("/system/shutdown", guard(systemActionHandler))
+	mux.HandleFunc("/system/kill", guard(systemActionHandler))
 	mux.HandleFunc("/about", guard(aboutHandler))
 }
 
@@ -78,7 +84,8 @@ func pluginsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func storeHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "page.html", map[string]any{"Title": "Plugin Store", "User": username(r)})
+	pl, _ := plugins.FetchManifest("https://github.com/binarygeek119/Kiosk-Manager-Plugins")
+	Render(w, "store.html", map[string]any{"Title": "Plugin Store", "User": username(r), "Plugins": pl})
 }
 
 func updatesHandler(w http.ResponseWriter, r *http.Request) {
@@ -86,11 +93,11 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func systemHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "page.html", map[string]any{"Title": "System", "User": username(r)})
+	Render(w, "system.html", map[string]any{"Title": "System", "User": username(r)})
 }
 
 func aboutHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "page.html", map[string]any{"Title": "About", "User": username(r)})
+	Render(w, "about.html", map[string]any{"Title": "About", "User": username(r), "Version": "1.0.0"})
 }
 
 func username(r *http.Request) string {
@@ -183,6 +190,22 @@ func dockerComposeHandler(w http.ResponseWriter, r *http.Request) {
 		docker.ComposeUp(name, content)
 	}
 	http.Redirect(w, r, "/docker", http.StatusSeeOther)
+}
+
+func systemActionHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	switch r.URL.Path {
+	case "/system/reboot":
+		exec.Command("systemctl", "reboot").Run()
+	case "/system/shutdown":
+		exec.Command("systemctl", "poweroff").Run()
+	case "/system/kill":
+		os.Exit(0)
+	}
+	http.Redirect(w, r, "/system", http.StatusSeeOther)
 }
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {

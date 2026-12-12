@@ -1,0 +1,10 @@
+{{define "content"}}
+<div class="card">
+<h1>System</h1>
+<p>System information and controls.</p>
+<form method="post" action="/system/reboot"><button type="submit">Reboot</button></form>
+<form method="post" action="/system/shutdown"><button type="submit">Shutdown</button></form>
+<form method="post" action="/system/kill"><button type="submit">Kill App</button></form>
+</div>
+{{end}}
+{{template "base" .}}
