@@ -42,3 +42,35 @@ jobs:
         with:
           name: kiosk-manager-${{ matrix.goos }}-${{ matrix.goarch }}
           path: kiosk-manager-${{ matrix.goos }}-${{ matrix.goarch }}
+
+  browser:
+    name: Build bundled Electron browser
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [x64, arm64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Electron dependencies
+        working-directory: kiosk-browser
+        run: npm install
+
+      - name: Package browser
+        working-directory: kiosk-browser
+        run: npm run package -- --${{ matrix.arch }}
+
+      - name: Archive browser runtime
+        run: tar -czf kiosk-browser-linux-${{ matrix.arch }}.tar.gz -C kiosk-browser/dist/linux-${{ matrix.arch == 'x64' && 'unpacked' || 'arm64-unpacked' }} .
+
+      - name: Upload browser artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kiosk-browser-linux-${{ matrix.arch }}
+          path: kiosk-browser-linux-${{ matrix.arch }}.tar.gz

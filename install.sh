@@ -52,6 +52,31 @@ fi
 curl -fsSL -o "$INSTALL_DIR/kiosk-manager" "$URL"
 chmod 755 "$INSTALL_DIR/kiosk-manager"
 
+# Download the bundled Electron/Chromium kiosk browser runtime.
+if [ "${KIOSK_BROWSER_SKIP_DOWNLOAD:-0}" != "1" ]; then
+  BROWSER_URL="https://github.com/$GITHUB_REPO/releases/latest/download/kiosk-browser-linux-$ARCH.tar.gz"
+  BROWSER_TMP="$(mktemp)"
+  if ! curl -fsSL -o "$BROWSER_TMP" "$BROWSER_URL"; then
+    rm -f "$BROWSER_TMP"
+    echo "Unable to download the bundled kiosk browser runtime." >&2
+    echo "Set KIOSK_BROWSER_SKIP_DOWNLOAD=1 to install server-only mode." >&2
+    exit 1
+  fi
+  rm -rf "$INSTALL_DIR/browser"
+  mkdir -p "$INSTALL_DIR/browser"
+  tar -xzf "$BROWSER_TMP" -C "$INSTALL_DIR/browser"
+  rm -f "$BROWSER_TMP"
+  if [ -x "$INSTALL_DIR/browser/kiosk-browser" ]; then
+    :
+  elif [ -x "$INSTALL_DIR/browser/Kiosk Manager Browser" ]; then
+    mv "$INSTALL_DIR/browser/Kiosk Manager Browser" "$INSTALL_DIR/browser/kiosk-browser"
+  else
+    echo "Bundled browser archive did not contain kiosk-browser." >&2
+    exit 1
+  fi
+  chmod 755 "$INSTALL_DIR/browser/kiosk-browser"
+fi
+
 # systemd service
 cat > "/etc/systemd/system/${SERVICE_NAME}.service" <<EOF
 [Unit]

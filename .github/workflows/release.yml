@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  go:
+    name: Build Go server (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - name: Build
+        working-directory: kiosk-manager-go
+        env:
+          CGO_ENABLED: '0'
+          GOOS: linux
+          GOARCH: ${{ matrix.arch }}
+        run: go build -trimpath -ldflags="-s -w" -o ../kiosk-manager-linux-${{ matrix.arch }} .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-${{ matrix.arch }}
+          path: kiosk-manager-linux-${{ matrix.arch }}
+
+  browser:
+    name: Build Electron browser (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [x64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        working-directory: kiosk-browser
+        run: npm install
+      - name: Package browser
+        working-directory: kiosk-browser
+        run: npm run package -- --${{ matrix.arch }}
+      - name: Archive browser runtime
+        run: |
+          if [ "${{ matrix.arch }}" = "x64" ]; then DIR=linux-unpacked; else DIR=linux-arm64-unpacked; fi
+          tar -czf kiosk-browser-linux-${{ matrix.arch == 'x64' && 'amd64' || 'arm64' }}.tar.gz -C "kiosk-browser/dist/$DIR" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-${{ matrix.arch }}
+          path: kiosk-browser-linux-*.tar.gz
+
+  publish:
+    name: Publish release
+    needs: [go, browser]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*'
+          merge-multiple: true
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: |
+            kiosk-manager-linux-*
+            kiosk-browser-linux-*.tar.gz

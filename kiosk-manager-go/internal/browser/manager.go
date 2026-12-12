@@ -30,6 +30,14 @@ var mu sync.Mutex
 var processes = map[int]*process{}
 
 func browserBinary() string {
+	if v := os.Getenv("KIOSK_BROWSER_APP"); v != "" {
+		return v
+	}
+	for _, candidate := range []string{"/opt/kiosk-manager/browser/kiosk-browser", "/usr/local/bin/kiosk-browser"} {
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
+		}
+	}
 	if v := os.Getenv("KIOSK_BROWSER"); v != "" {
 		return v
 	}
@@ -71,6 +79,9 @@ func Start(d Display) error {
 	os.MkdirAll(profile, 0700)
 	port := 9222 + d.Slot
 	args := []string{"--kiosk", "--start-fullscreen", "--no-first-run", "--disable-session-crashed-bubble", "--disable-infobars", "--noerrdialogs", "--remote-debugging-port=" + strconv.Itoa(port), "--user-data-dir=" + profile, "--app=" + d.URL}
+	if strings.Contains(filepath.Base(bin), "kiosk-browser") {
+		args = []string{"--url=" + d.URL, "--slot=" + strconv.Itoa(d.Slot), "--remote-debugging-port=" + strconv.Itoa(port), "--user-data-dir=" + profile}
+	}
 	if os.Geteuid() == 0 {
 		args = append(args, "--no-sandbox", "--disable-setuid-sandbox")
 	}
