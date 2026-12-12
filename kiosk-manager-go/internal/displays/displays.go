@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -12,6 +13,43 @@ type Output struct {
 	Name    string   `json:"name"`
 	Primary bool     `json:"primary"`
 	Modes   []string `json:"modes"`
+}
+
+type LayoutItem struct {
+	Output   string
+	Mode     string
+	Rotation string
+	Position string
+}
+
+func PositionOptions(screenCount int) []string {
+	if screenCount <= 1 {
+		return []string{"center"}
+	}
+	options := make([]string, 0, screenCount)
+	for i := screenCount / 2; i >= 1; i-- {
+		options = append(options, "left "+strconv.Itoa(i))
+	}
+	if screenCount%2 == 1 {
+		options = append(options, "center")
+	}
+	for i := 1; i <= screenCount/2; i++ {
+		options = append(options, "right "+strconv.Itoa(i))
+	}
+	return options
+}
+
+func DefaultPosition(index, screenCount int) string {
+	if screenCount <= 1 {
+		return "center"
+	}
+	if screenCount%2 == 1 && index == screenCount/2 {
+		return "center"
+	}
+	if index < screenCount/2 {
+		return "left " + strconv.Itoa(screenCount/2-index)
+	}
+	return "right " + strconv.Itoa(index-screenCount/2+1)
 }
 
 func Detect() ([]Output, error) {
@@ -93,5 +131,86 @@ func Apply(output, mode, rotation, pos string) error {
 		home = v
 	}
 	cmd.Env = append(env, "DISPLAY=:0", "XAUTHORITY="+filepath.Join(home, ".Xauthority"))
+	return cmd.Run()
+}
+
+func ApplyLayout(items []LayoutItem) error {
+	if len(items) == 0 {
+		return nil
+	}
+	widths := make([]int, len(items))
+	for i, item := range items {
+		mode := item.Mode
+		if mode == "auto" || mode == "" {
+			mode = "1920x1080"
+		}
+		parts := strings.SplitN(mode, "x", 2)
+		if len(parts) == 2 {
+			widths[i], _ = strconv.Atoi(parts[0])
+		}
+		if widths[i] <= 0 {
+			widths[i] = 1024
+		}
+	}
+	args := []string{}
+	for _, item := range items {
+		pos := strings.Fields(strings.ToLower(item.Position))
+		if len(pos) == 0 {
+			pos = []string{"center"}
+		}
+		x := 0
+		switch pos[0] {
+		case "left":
+			count := 1
+			if len(pos) > 1 {
+				count, _ = strconv.Atoi(pos[1])
+			}
+			for j, other := range items {
+				otherPos := strings.Fields(strings.ToLower(other.Position))
+				if len(otherPos) > 0 && otherPos[0] == "center" {
+					x -= widths[j]
+				}
+				if len(otherPos) > 1 && otherPos[0] == "left" {
+					otherCount, _ := strconv.Atoi(otherPos[1])
+					if otherCount < count {
+						x -= widths[j]
+					}
+				}
+			}
+		case "right":
+			count := 1
+			if len(pos) > 1 {
+				count, _ = strconv.Atoi(pos[1])
+			}
+			for j, other := range items {
+				otherPos := strings.Fields(strings.ToLower(other.Position))
+				if len(otherPos) > 0 && otherPos[0] == "center" {
+					x += widths[j]
+				}
+				if len(otherPos) > 1 && otherPos[0] == "right" {
+					otherCount, _ := strconv.Atoi(otherPos[1])
+					if otherCount < count {
+						x += widths[j]
+					}
+				}
+			}
+		default:
+			x = 0
+		}
+		args = append(args, "--output", item.Output)
+		if item.Mode != "" && item.Mode != "auto" {
+			args = append(args, "--mode", item.Mode)
+		}
+		if item.Rotation != "" && item.Rotation != "normal" {
+			args = append(args, "--rotate", item.Rotation)
+		}
+		args = append(args, "--pos", strconv.Itoa(x)+"x0")
+	}
+	cmd := exec.Command("xrandr", args...)
+	home := "/home/kiosk"
+	if v := os.Getenv("KIOSK_HOME"); v != "" {
+		home = v
+	}
+	cmd.Env = append(os.Environ(), "DISPLAY=:0", "XAUTHORITY="+filepath.Join(home, ".Xauthority"))
 	return cmd.Run()
 }

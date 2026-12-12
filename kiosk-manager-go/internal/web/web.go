@@ -1,9 +1,10 @@
 package web
 
 import (
-	"encoding/json"
 	"bytes"
 	"embed"
+	"encoding/json"
+	"fmt"
 	"html/template"
 	"net/http"
 	"os"
@@ -94,7 +95,8 @@ func dashboardHandler(w http.ResponseWriter, r *http.Request) {
 
 func screensHandler(w http.ResponseWriter, r *http.Request) {
 	outputs, _ := displays.Detect()
-	Render(w, "screens.html", map[string]any{"Content": "screens_content", "Title": "Screens", "User": username(r), "Outputs": outputs})
+	positions := displays.PositionOptions(len(outputs))
+	Render(w, "screens.html", map[string]any{"Content": "screens_content", "Title": "Screens", "User": username(r), "Outputs": outputs, "Positions": positions})
 }
 
 func dockerHandler(w http.ResponseWriter, r *http.Request) {
@@ -260,11 +262,18 @@ func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.ParseForm()
-	out := r.FormValue("output")
-	mode := r.FormValue("mode")
-	rot := r.FormValue("rotation")
-	pos := r.FormValue("pos")
-	displays.Apply(out, mode, rot, pos)
+	outputs, _ := displays.Detect()
+	items := make([]displays.LayoutItem, 0, len(outputs))
+	for i, output := range outputs {
+		suffix := fmt.Sprintf("_%d", i)
+		items = append(items, displays.LayoutItem{
+			Output:   output.Name,
+			Mode:     r.FormValue("mode" + suffix),
+			Rotation: r.FormValue("rotation" + suffix),
+			Position: r.FormValue("position" + suffix),
+		})
+	}
+	displays.ApplyLayout(items)
 	http.Redirect(w, r, "/screens", http.StatusSeeOther)
 }
 

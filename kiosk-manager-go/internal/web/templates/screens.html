@@ -1,30 +1,33 @@
 {{define "screens_content"}}
 <div class="card">
 <h1>Screens</h1>
-{{range .Outputs}}
-<div class="card">
+<p>Detected displays: {{len .Outputs}}. Positioning is relative to the center screen.</p>
 <form method="post" action="/screens/apply">
-<input type="hidden" name="output" value="{{.Name}}"/>
-<strong>{{.Name}}</strong> {{if .Primary}}(primary){{end}}<br/>
+{{range $i, $output := .Outputs}}
+<div class="card">
+<strong>{{$output.Name}}</strong> {{if $output.Primary}}(primary){{end}}
+<input type="hidden" name="output_{{$i}}" value="{{$output.Name}}"/>
 <label>Resolution</label>
-<select name="mode">
+<select name="mode_{{$i}}">
 <option value="auto">auto</option>
-{{range .Modes}}<option value="{{.}}">{{.}}</option>{{end}}
+{{range $output.Modes}}<option value="{{.}}">{{.}}</option>{{end}}
 </select>
 <label>Rotation</label>
-<select name="rotation">
+<select name="rotation_{{$i}}">
 <option value="normal">normal</option>
 <option value="left">left</option>
 <option value="right">right</option>
 <option value="inverted">inverted</option>
 </select>
-<label>Position (x y)</label>
-<input name="pos" value="0 0" placeholder="0 0"/>
-<button type="submit">Apply</button>
-</form>
+<label>Position</label>
+<select name="position_{{$i}}">
+{{range $.Positions}}<option value="{{.}}">{{.}}</option>{{end}}
+</select>
 </div>
 {{else}}
 <p>No displays detected.</p>
 {{end}}
+{{if .Outputs}}<button type="submit">Apply Screen Layout</button>{{end}}
+</form>
 </div>
 {{end}}
