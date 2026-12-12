@@ -267,7 +267,11 @@ func storeHandler(w http.ResponseWriter, r *http.Request) {
 			catalog = append(catalog, p)
 		}
 	}
-	Render(w, "store.html", map[string]any{"Content": "store_content", "Title": "Plugin Store", "User": username(r), "Plugins": catalog, "Repositories": db.ListPluginRepositories(), "Message": r.URL.Query().Get("message")})
+	message := r.URL.Query().Get("message")
+	if errorMessage := r.URL.Query().Get("error"); errorMessage != "" {
+		message = "Error: " + errorMessage
+	}
+	Render(w, "store.html", map[string]any{"Content": "store_content", "Title": "Plugin Store", "User": username(r), "Plugins": catalog, "Repositories": db.ListPluginRepositories(), "Message": message, "MessageError": r.URL.Query().Get("error") != ""})
 }
 
 func updatesHandler(w http.ResponseWriter, r *http.Request) {
@@ -570,12 +574,12 @@ func storeInstallHandler(w http.ResponseWriter, r *http.Request) {
 	downloadURL := r.FormValue("downloadUrl")
 	repository := r.FormValue("repository")
 	if name == "" || downloadURL == "" {
-		http.Redirect(w, r, "/store", http.StatusSeeOther)
+		http.Redirect(w, r, "/store?error="+url.QueryEscape("plugin name and download URL are required"), http.StatusSeeOther)
 		return
 	}
 	kmplugins.StopPlugin(name)
 	if err := kmplugins.Install(name, downloadURL, repository); err != nil {
-		http.Redirect(w, r, "/store", http.StatusSeeOther)
+		http.Redirect(w, r, "/store?error="+url.QueryEscape(err.Error()), http.StatusSeeOther)
 		return
 	}
 	kmplugins.StartPlugin(name)

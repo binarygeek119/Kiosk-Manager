@@ -2,7 +2,7 @@
 <div class="card">
 <h1>Plugin Store</h1>
 <p>Catalogs are refreshed from configured repositories, similar to Jellyfin plugin catalogs.</p>
-{{if .Message}}<p class="success">{{.Message}}</p>{{end}}
+{{if .Message}}<p class="{{if .MessageError}}error{{else}}success{{end}}">{{.Message}}</p>{{end}}
 <h2>Repositories</h2>
 <form method="post" action="/store/repository/add">
 <input name="repositoryName" placeholder="Repository name" required/>
