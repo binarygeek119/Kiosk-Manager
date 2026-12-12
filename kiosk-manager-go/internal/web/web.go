@@ -22,6 +22,7 @@ import (
 	"github.com/binarygeek119/Kiosk-Manager/internal/docker"
 	kmplugins "github.com/binarygeek119/Kiosk-Manager/internal/plugins"
 	"github.com/binarygeek119/Kiosk-Manager/internal/updates"
+	"github.com/binarygeek119/Kiosk-Manager/internal/version"
 )
 
 //go:embed templates/*.html
@@ -279,7 +280,7 @@ func systemHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func aboutHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "about.html", map[string]any{"Content": "about_content", "Title": "About", "User": username(r), "Version": "1.0.0"})
+	Render(w, "about.html", map[string]any{"Content": "about_content", "Title": "About", "User": username(r), "Version": version.Version})
 }
 
 func username(r *http.Request) string {

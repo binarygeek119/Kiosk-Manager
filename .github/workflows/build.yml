@@ -36,7 +36,7 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
         run: |
           go mod tidy
-          go build -trimpath -ldflags="-s -w" -o ../kiosk-manager-${{ matrix.goos }}-${{ matrix.goarch }} .
+          go build -trimpath -ldflags="-s -w -X github.com/binarygeek119/Kiosk-Manager/internal/version.Version=${GITHUB_SHA}" -o ../kiosk-manager-${{ matrix.goos }}-${{ matrix.goarch }} .
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

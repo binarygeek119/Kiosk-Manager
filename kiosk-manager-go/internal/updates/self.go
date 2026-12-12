@@ -3,6 +3,7 @@ package updates
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/binarygeek119/Kiosk-Manager/internal/version"
 	"io"
 	"net/http"
 	"os"
@@ -10,8 +11,6 @@ import (
 	"runtime"
 	"strings"
 )
-
-const Version = "1.0.0"
 
 type ghRelease struct {
 	TagName string `json:"tag_name"`
@@ -35,7 +34,7 @@ func SelfUpdateAvailable() (bool, string) {
 		return false, ""
 	}
 	latest := strings.TrimPrefix(r.TagName, "v")
-	if latest == "" || latest == Version {
+	if latest == "" || latest == strings.TrimPrefix(version.Version, "v") {
 		return false, ""
 	}
 	return true, r.TagName
