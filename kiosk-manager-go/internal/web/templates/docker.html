@@ -1,0 +1,28 @@
+{{define "content"}}
+<div class="card">
+<h1>Docker</h1>
+{{if not .Available}}<p>Docker is not installed.</p>{{end}}
+<h2>Containers</h2>
+{{range .Containers}}
+<div class="card">
+<strong>{{.Names}}</strong> ({{.Image}}) - {{.Status}}
+<form method="post" action="/docker/action" style="display:inline">
+<input type="hidden" name="id" value="{{.ID}}"/>
+<button name="action" value="start">Start</button>
+<button name="action" value="stop">Stop</button>
+<button name="action" value="restart">Restart</button>
+<button name="action" value="remove">Remove</button>
+</form>
+</div>
+{{else}}
+<p>No containers.</p>
+{{end}}
+<h2>Deploy Compose</h2>
+<form method="post" action="/docker/compose">
+<label>Name</label><input name="name" value="default"/>
+<label>Compose YAML</label><textarea name="content" rows="10" style="width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:.375rem;"></textarea>
+<button type="submit">Deploy</button>
+</form>
+</div>
+{{end}}
+{{template "base" .}}

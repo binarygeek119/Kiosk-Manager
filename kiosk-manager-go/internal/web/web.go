@@ -8,6 +8,7 @@ import (
 	"github.com/binarygeek119/Kiosk-Manager/internal/auth"
 	"github.com/binarygeek119/Kiosk-Manager/internal/db"
 	"github.com/binarygeek119/Kiosk-Manager/internal/displays"
+	"github.com/binarygeek119/Kiosk-Manager/internal/docker"
 )
 
 //go:embed templates/*.html
@@ -44,6 +45,8 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/", guard(dashboardHandler))
 	mux.HandleFunc("/screens", guard(screensHandler))
 	mux.HandleFunc("/docker", guard(dockerHandler))
+	mux.HandleFunc("/docker/action", guard(dockerActionHandler))
+	mux.HandleFunc("/docker/compose", guard(dockerComposeHandler))
 	mux.HandleFunc("/displays", guard(displaysHandler))
 	mux.HandleFunc("/plugins", guard(pluginsHandler))
 	mux.HandleFunc("/store", guard(storeHandler))
@@ -62,7 +65,8 @@ func screensHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func dockerHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "page.html", map[string]any{"Title": "Docker", "User": username(r)})
+	containers, _ := docker.ListContainers()
+	Render(w, "docker.html", map[string]any{"Title": "Docker", "User": username(r), "Available": docker.Available(), "Containers": containers})
 }
 
 func displaysHandler(w http.ResponseWriter, r *http.Request) {
@@ -148,6 +152,37 @@ func setupHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	Render(w, "setup.html", nil)
+}
+
+func dockerActionHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	r.ParseForm()
+	id := r.FormValue("id")
+	action := r.FormValue("action")
+	if id != "" && action != "" {
+		docker.Action(id, action)
+	}
+	http.Redirect(w, r, "/docker", http.StatusSeeOther)
+}
+
+func dockerComposeHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	r.ParseForm()
+	name := r.FormValue("name")
+	content := r.FormValue("content")
+	if name == "" {
+		name = "default"
+	}
+	if content != "" {
+		docker.ComposeUp(name, content)
+	}
+	http.Redirect(w, r, "/docker", http.StatusSeeOther)
 }
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {
