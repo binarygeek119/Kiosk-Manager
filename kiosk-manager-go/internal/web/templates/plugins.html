@@ -10,12 +10,15 @@
 <div><h2>{{.Name}}</h2><p>Version {{.Version}} · {{.Repository}}{{if .LatestVersion}} · Latest {{.LatestVersion}}{{end}}</p></div>
 <div><strong>{{.Status}}</strong> · {{if .Enabled}}Enabled{{else}}Disabled{{end}}</div>
 </div>
+<p>API routes: {{.RouteCount}} · Events: {{.EventCount}} · Settings: {{.SettingsCount}}</p>
 <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem">
 <form method="post" action="/plugins/action"><input type="hidden" name="name" value="{{.Name}}"/><button name="action" value="{{if .Running}}stop{{else}}start{{end}}">{{if .Running}}Stop{{else}}Start{{end}}</button></form>
 <form method="post" action="/plugins/action"><input type="hidden" name="name" value="{{.Name}}"/><button name="action" value="restart">Restart</button></form>
 <form method="post" action="/plugins/action"><input type="hidden" name="name" value="{{.Name}}"/><button name="action" value="{{if .Enabled}}disable{{else}}enable{{end}}">{{if .Enabled}}Disable{{else}}Enable{{end}}</button></form>
 {{if .UpdateAvailable}}<form method="post" action="/plugins/action"><input type="hidden" name="name" value="{{.Name}}"/><input type="hidden" name="downloadUrl" value="{{.UpdateURL}}"/><input type="hidden" name="repository" value="{{.UpdateRepository}}"/><button name="action" value="update">Update to v{{.LatestVersion}}</button></form>{{end}}
 <a href="/plugins/{{.Name}}"><button type="button">Open</button></a>
+{{if .SettingsCount}}<a href="/plugins/{{.Name}}/settings"><button type="button">Settings</button></a>{{end}}
+<a href="/plugins/{{.Name}}/manifest"><button type="button">Manifest</button></a>
 <form method="post" action="/plugins/action" onsubmit="return confirm('Uninstall this plugin?');"><input type="hidden" name="name" value="{{.Name}}"/><button class="danger" name="action" value="uninstall">Uninstall</button></form>
 </div>
 </div>

@@ -173,6 +173,9 @@ func pluginsHandler(w http.ResponseWriter, r *http.Request) {
 		UpdateAvailable  bool
 		UpdateURL        string
 		UpdateRepository string
+		RouteCount       int
+		EventCount       int
+		SettingsCount    int
 	}
 	views := make([]pluginView, 0, len(installed))
 	for _, plugin := range installed {
@@ -183,6 +186,13 @@ func pluginsHandler(w http.ResponseWriter, r *http.Request) {
 			status = "Running"
 		}
 		view := pluginView{InstalledPlugin: plugin, Enabled: enabled, Running: running, Status: status}
+		if manifest, err := kmplugins.InstalledManifest(plugin.Name); err == nil {
+			if manifest.API != nil {
+				view.RouteCount = len(manifest.API.Routes)
+			}
+			view.EventCount = len(manifest.Events)
+			view.SettingsCount = len(manifest.Settings)
+		}
 		if update, ok := updates[plugin.Name]; ok && kmplugins.VersionNewer(update.LatestVersion, plugin.Version) {
 			view.LatestVersion = update.LatestVersion
 			view.UpdateAvailable = true

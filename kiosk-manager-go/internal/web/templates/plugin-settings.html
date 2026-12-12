@@ -1,0 +1,18 @@
+{{define "plugin_settings_content"}}
+<div class="card">
+<h1>{{.Title}}</h1>
+<p>Settings are managed by Kiosk Manager and stored in the plugin config directory.</p>
+<form method="post" action="/plugins/{{.Name}}/proxy/settings">
+{{range .Manifest.Settings}}
+{{$key := .Key}}
+<label>{{.Label}}</label>
+{{if eq .Type "bool"}}<input type="checkbox" name="{{.Key}}" value="true" {{if eq (index $.Values .Key) "true"}}checked{{end}} style="width:auto"/>
+{{else if eq .Type "select"}}<select name="{{.Key}}">{{range .Options}}<option value="{{.}}" {{if eq (index $.Values $key) .}}selected{{end}}>{{.}}</option>{{end}}</select>
+{{else if eq .Type "multiselect"}}<select name="{{.Key}}" multiple>{{range .Options}}<option value="{{.}}">{{.}}</option>{{end}}</select>
+{{else}}<input name="{{.Key}}" type="{{if eq .Type "string"}}text{{else}}number{{end}}" value="{{index $.Values .Key}}"/>{{end}}
+<small>{{.Desc}}</small>
+{{end}}
+<button type="submit">Save Settings</button>
+</form>
+</div>
+{{end}}
