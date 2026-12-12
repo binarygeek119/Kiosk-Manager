@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"strconv"
 
 	"github.com/binarygeek119/Kiosk-Manager/internal/auth"
 	"github.com/binarygeek119/Kiosk-Manager/internal/browser"
@@ -83,6 +84,8 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/plugins/{name}/proxy/{path...}", guard(pluginProxyHandler))
 	mux.HandleFunc("/store", guard(storeHandler))
 	mux.HandleFunc("/store/install", guard(storeInstallHandler))
+	mux.HandleFunc("/store/repository/add", guard(storeRepositoryAddHandler))
+	mux.HandleFunc("/store/repository/delete", guard(storeRepositoryDeleteHandler))
 	mux.HandleFunc("/updates", guard(updatesHandler))
 	mux.HandleFunc("/updates/system", guard(updatesSystemHandler))
 	mux.HandleFunc("/updates/self", guard(updatesSelfHandler))
@@ -155,8 +158,36 @@ func pluginsHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func storeHandler(w http.ResponseWriter, r *http.Request) {
-	pl, _ := kmplugins.FetchManifest("https://github.com/binarygeek119/Kiosk-Manager-Plugins")
-	Render(w, "store.html", map[string]any{"Content": "store_content", "Title": "Plugin Store", "User": username(r), "Plugins": pl})
+	type storePlugin struct {
+		kmplugins.Plugin
+		Installed        bool
+		InstalledVersion string
+		Update           bool
+	}
+	installed := map[string]db.InstalledPlugin{}
+	for _, item := range db.ListInstalledPlugins() {
+		installed[item.Name] = item
+	}
+	var catalog []storePlugin
+	for _, repo := range db.ListPluginRepositories() {
+		if !repo.Enabled {
+			continue
+		}
+		items, err := kmplugins.FetchRepository(repo.URL, repo.Name)
+		if err != nil {
+			continue
+		}
+		for _, item := range items {
+			p := storePlugin{Plugin: item}
+			if old, ok := installed[item.Name]; ok {
+				p.Installed = true
+				p.InstalledVersion = old.Version
+				p.Update = kmplugins.VersionNewer(item.Version, old.Version)
+			}
+			catalog = append(catalog, p)
+		}
+	}
+	Render(w, "store.html", map[string]any{"Content": "store_content", "Title": "Plugin Store", "User": username(r), "Plugins": catalog, "Repositories": db.ListPluginRepositories(), "Message": r.URL.Query().Get("message")})
 }
 
 func updatesHandler(w http.ResponseWriter, r *http.Request) {
@@ -441,7 +472,31 @@ func storeInstallHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	manifestStr := string(manifestBytes)
 	db.RegisterPlugin(name, version, repository, manifestStr)
-	http.Redirect(w, r, "/plugins", http.StatusSeeOther)
+	http.Redirect(w, r, "/store?message="+url.QueryEscape("Plugin installed successfully."), http.StatusSeeOther)
+}
+
+func storeRepositoryAddHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	r.ParseForm()
+	name, repositoryURL := r.FormValue("repositoryName"), r.FormValue("repositoryURL")
+	if name != "" && repositoryURL != "" {
+		db.AddPluginRepository(name, repositoryURL)
+	}
+	http.Redirect(w, r, "/store", http.StatusSeeOther)
+}
+
+func storeRepositoryDeleteHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	r.ParseForm()
+	id, _ := strconv.Atoi(r.FormValue("id"))
+	db.DeletePluginRepository(id)
+	http.Redirect(w, r, "/store", http.StatusSeeOther)
 }
 
 func pluginUIHandler(w http.ResponseWriter, r *http.Request) {

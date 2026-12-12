@@ -10,11 +10,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
+	"time"
 )
 
 func Install(name, downloadURL, repository string) error {
-	if name == "" || downloadURL == "" {
+	if name == "" || downloadURL == "" || !regexp.MustCompile(`^[a-zA-Z0-9_-]+$`).MatchString(name) {
 		return fmt.Errorf("name and download url required")
 	}
 	pluginDir := "/var/lib/kiosk-manager/plugins"
@@ -22,8 +25,9 @@ func Install(name, downloadURL, repository string) error {
 		pluginDir = v
 	}
 	target := filepath.Join(pluginDir, name)
-	os.RemoveAll(target)
-	if err := os.MkdirAll(target, 0755); err != nil {
+	staging := filepath.Join(pluginDir, "."+name+".staging")
+	os.RemoveAll(staging)
+	if err := os.MkdirAll(staging, 0755); err != nil {
 		return err
 	}
 	// download
@@ -54,7 +58,7 @@ func Install(name, downloadURL, repository string) error {
 		if strings.HasPrefix(name, "..") {
 			continue
 		}
-		path := filepath.Join(target, name)
+		path := filepath.Join(staging, name)
 		switch hdr.Typeflag {
 		case tar.TypeDir:
 			os.MkdirAll(path, 0755)
@@ -69,7 +73,7 @@ func Install(name, downloadURL, repository string) error {
 		}
 	}
 	// validate manifest
-	manifestBytes, err := os.ReadFile(filepath.Join(target, "manifest.json"))
+	manifestBytes, err := os.ReadFile(filepath.Join(staging, "manifest.json"))
 	if err != nil {
 		return err
 	}
@@ -84,11 +88,24 @@ func Install(name, downloadURL, repository string) error {
 		return fmt.Errorf("manifest missing version")
 	}
 	// install deps if package.json
-	if _, err := os.Stat(filepath.Join(target, "package.json")); err == nil {
+	if _, err := os.Stat(filepath.Join(staging, "package.json")); err == nil {
 		cmd := exec.Command("npm", "install", "--omit=dev")
-		cmd.Dir = target
+		cmd.Dir = staging
 		cmd.Run() // best effort
 	}
+	backup := target + ".backup-" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	if _, err := os.Stat(target); err == nil {
+		if err := os.Rename(target, backup); err != nil {
+			os.RemoveAll(staging)
+			return err
+		}
+	}
+	if err := os.Rename(staging, target); err != nil {
+		os.Rename(backup, target)
+		os.RemoveAll(staging)
+		return err
+	}
+	os.RemoveAll(backup)
 	// register in db handled by caller (web layer)
 	return nil
 }

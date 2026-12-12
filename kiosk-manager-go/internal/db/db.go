@@ -203,6 +203,62 @@ func InstalledPluginNames() []string {
 	return names
 }
 
+type PluginRepository struct {
+	ID      int
+	Name    string
+	URL     string
+	Enabled bool
+}
+type InstalledPlugin struct {
+	Name       string
+	Version    string
+	Repository string
+	Manifest   string
+}
+
+func ListPluginRepositories() []PluginRepository {
+	rows, err := DB.Query(`SELECT id, name, url, enabled FROM plugin_repositories ORDER BY name`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var result []PluginRepository
+	for rows.Next() {
+		var r PluginRepository
+		var enabled int
+		if rows.Scan(&r.ID, &r.Name, &r.URL, &enabled) == nil {
+			r.Enabled = enabled == 1
+			result = append(result, r)
+		}
+	}
+	return result
+}
+
+func AddPluginRepository(name, url string) error {
+	_, err := DB.Exec(`INSERT INTO plugin_repositories (name, url) VALUES (?, ?)`, name, url)
+	return err
+}
+func DeletePluginRepository(id int) error {
+	_, err := DB.Exec(`DELETE FROM plugin_repositories WHERE id=? AND name != 'Official'`, id)
+	return err
+}
+
+func ListInstalledPlugins() []InstalledPlugin {
+	rows, err := DB.Query(`SELECT name, version, COALESCE(repository,''), manifest_json FROM plugins ORDER BY name`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var result []InstalledPlugin
+	for rows.Next() {
+		var p InstalledPlugin
+		if rows.Scan(&p.Name, &p.Version, &p.Repository, &p.Manifest) == nil {
+			result = append(result, p)
+		}
+	}
+	return result
+}
+
 func GetScreen(name string) ScreenSetting {
 	var setting ScreenSetting
 	var side string

@@ -1,17 +1,35 @@
 {{define "store_content"}}
 <div class="card">
 <h1>Plugin Store</h1>
+<p>Catalogs are refreshed from configured repositories, similar to Jellyfin plugin catalogs.</p>
+{{if .Message}}<p class="success">{{.Message}}</p>{{end}}
+<h2>Repositories</h2>
+<form method="post" action="/store/repository/add">
+<input name="repositoryName" placeholder="Repository name" required/>
+<input name="repositoryURL" placeholder="https://github.com/example/plugins" required/>
+<button type="submit">Add Repository</button>
+</form>
+{{range .Repositories}}
+<div style="margin:.5rem 0"><strong>{{.Name}}</strong> — {{.URL}}
+{{if ne .Name "Official"}}<form method="post" action="/store/repository/delete" style="display:inline;margin-left:.5rem"><input type="hidden" name="id" value="{{.ID}}"/><button type="submit" class="danger">Remove</button></form>{{end}}
+</div>
+{{end}}
+</div>
+<div class="card">
+<h2>Available Plugins</h2>
 {{range .Plugins}}
 <div class="card">
 <strong>{{.Name}}</strong> v{{.Version}}<br/>
 {{.Description}}<br/>
-<small>{{.Author}}</small>
-<form method="post" action="/store/install">
-<input type="hidden" name="name" value="{{.Name}}"/>
-<input type="hidden" name="downloadUrl" value="{{.DownloadURL}}"/>
-<input type="hidden" name="repository" value="{{.RepositoryURL}}"/>
-<button type="submit">Install</button>
-</form>
+<small>{{.Author}} · {{.RepositoryName}}</small>
+{{if .Installed}}
+<p>Installed: v{{.InstalledVersion}}</p>
+{{if .Update}}
+<form method="post" action="/store/install"><input type="hidden" name="name" value="{{.Name}}"/><input type="hidden" name="downloadUrl" value="{{.DownloadURL}}"/><input type="hidden" name="repository" value="{{.RepositoryURL}}"/><button type="submit">Update to v{{.Version}}</button></form>
+{{else}}<span>Up to date</span>{{end}}
+{{else}}
+<form method="post" action="/store/install"><input type="hidden" name="name" value="{{.Name}}"/><input type="hidden" name="downloadUrl" value="{{.DownloadURL}}"/><input type="hidden" name="repository" value="{{.RepositoryURL}}"/><button type="submit">Install</button></form>
+{{end}}
 </div>
 {{else}}
 <p>No plugins found.</p>

@@ -8,12 +8,13 @@ import (
 )
 
 type Plugin struct {
-	Name          string `json:"name"`
-	Version       string `json:"version"`
-	Description   string `json:"description"`
-	Author        string `json:"author"`
-	DownloadURL   string `json:"downloadUrl"`
-	RepositoryURL string `json:"repositoryUrl"`
+	Name           string `json:"name"`
+	Version        string `json:"version"`
+	Description    string `json:"description"`
+	Author         string `json:"author"`
+	DownloadURL    string `json:"downloadUrl"`
+	RepositoryURL  string `json:"repositoryUrl"`
+	RepositoryName string `json:"-"`
 }
 
 type Manifest struct {
@@ -41,6 +42,34 @@ func FetchManifest(url string) ([]Plugin, error) {
 		return nil, err
 	}
 	return m.Plugins, nil
+}
+
+func FetchRepository(repositoryURL, repositoryName string) ([]Plugin, error) {
+	plugins, err := FetchManifest(repositoryURL)
+	for i := range plugins {
+		plugins[i].RepositoryURL = repositoryURL
+		plugins[i].RepositoryName = repositoryName
+	}
+	return plugins, err
+}
+
+func VersionNewer(candidate, installed string) bool {
+	parse := func(value string) []int {
+		value = strings.TrimPrefix(value, "v")
+		parts := strings.Split(value, ".")
+		result := make([]int, 3)
+		for i := 0; i < len(parts) && i < 3; i++ {
+			fmt.Sscan(parts[i], &result[i])
+		}
+		return result
+	}
+	a, b := parse(candidate), parse(installed)
+	for i := 0; i < 3; i++ {
+		if a[i] != b[i] {
+			return a[i] > b[i]
+		}
+	}
+	return false
 }
 
 func isGitHubRepo(url string) bool {
