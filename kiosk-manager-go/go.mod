@@ -3,6 +3,7 @@ module github.com/binarygeek119/Kiosk-Manager
 go 1.23
 
 require (
+	github.com/gorilla/websocket v1.5.3
 	golang.org/x/crypto v0.31.0
 	modernc.org/sqlite v1.34.5
 )
