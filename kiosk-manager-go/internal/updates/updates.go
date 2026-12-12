@@ -66,7 +66,4 @@ func InstallSystemUpdates() error {
 	}
 }
 
-func SelfUpdateAvailable() bool {
-	// stub: always false until release integration
-	return false
-}
+

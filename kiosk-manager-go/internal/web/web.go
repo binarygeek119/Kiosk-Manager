@@ -56,6 +56,7 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/store", guard(storeHandler))
 	mux.HandleFunc("/updates", guard(updatesHandler))
 	mux.HandleFunc("/updates/system", guard(updatesSystemHandler))
+	mux.HandleFunc("/updates/self", guard(updatesSelfHandler))
 	mux.HandleFunc("/system", guard(systemHandler))
 	mux.HandleFunc("/system/reboot", guard(systemActionHandler))
 	mux.HandleFunc("/system/shutdown", guard(systemActionHandler))
@@ -91,7 +92,8 @@ func storeHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func updatesHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "updates.html", map[string]any{"Title": "Updates", "User": username(r), "Count": updates.SystemUpdateCount(), "Distro": updates.Distro()})
+	avail, tag := updates.SelfUpdateAvailable()
+	Render(w, "updates.html", map[string]any{"Title": "Updates", "User": username(r), "Count": updates.SystemUpdateCount(), "Distro": updates.Distro(), "SelfAvailable": avail, "SelfTag": tag})
 }
 
 func systemHandler(w http.ResponseWriter, r *http.Request) {
@@ -216,6 +218,15 @@ func updatesSystemHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	updates.InstallSystemUpdates()
+	http.Redirect(w, r, "/updates", http.StatusSeeOther)
+}
+
+func updatesSelfHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	updates.SelfUpdate()
 	http.Redirect(w, r, "/updates", http.StatusSeeOther)
 }
 

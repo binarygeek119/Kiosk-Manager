@@ -4,6 +4,10 @@
 <p>Distro: {{.Distro}}</p>
 <p>System updates available: {{.Count}}</p>
 <form method="post" action="/updates/system"><button type="submit">Install System Updates</button></form>
+{{if .SelfAvailable}}
+<p>App update available: {{.SelfTag}}</p>
+<form method="post" action="/updates/self"><button type="submit">Update Kiosk Manager</button></form>
+{{end}}
 </div>
 {{end}}
 {{template "base" .}}
