@@ -1,0 +1,15 @@
+{{define "content"}}
+<div class="card">
+<h1>Screens</h1>
+<p>Detected displays:</p>
+{{range .Outputs}}
+<div class="card">
+<strong>{{.Name}}</strong> {{if .Primary}}(primary){{end}}
+<br/>Modes: {{range .Modes}}{{.}} {{end}}
+</div>
+{{else}}
+<p>No displays detected.</p>
+{{end}}
+</div>
+{{end}}
+{{template "base" .}}

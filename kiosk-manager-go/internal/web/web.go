@@ -7,6 +7,7 @@ import (
 
 	"github.com/binarygeek119/Kiosk-Manager/internal/auth"
 	"github.com/binarygeek119/Kiosk-Manager/internal/db"
+	"github.com/binarygeek119/Kiosk-Manager/internal/displays"
 )
 
 //go:embed templates/*.html
@@ -56,7 +57,8 @@ func dashboardHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func screensHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "page.html", map[string]any{"Title": "Screens", "User": username(r)})
+	outputs, _ := displays.Detect()
+	Render(w, "screens.html", map[string]any{"Title": "Screens", "User": username(r), "Outputs": outputs})
 }
 
 func dockerHandler(w http.ResponseWriter, r *http.Request) {
