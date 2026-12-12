@@ -38,7 +38,7 @@ func main() {
 		}
 		rows.Close()
 	}
-	if rows, err := db.DB.Query("SELECT screen_slot, url FROM displays WHERE content_type='browser' AND enabled=1 AND url != ''"); err == nil {
+	if rows, err := db.DB.Query("SELECT d.screen_slot, d.url FROM displays d JOIN screens s ON s.slot=d.screen_slot AND s.enabled=1 WHERE d.content_type='browser' AND d.enabled=1 AND d.url != ''"); err == nil {
 		for rows.Next() {
 			var slot int
 			var url string

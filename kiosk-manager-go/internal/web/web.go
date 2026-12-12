@@ -104,6 +104,7 @@ func screensHandler(w http.ResponseWriter, r *http.Request) {
 		Mode     string
 		Rotation string
 		Position string
+		Enabled  bool
 	}
 	views := make([]screenView, 0, len(outputs))
 	for i, output := range outputs {
@@ -111,7 +112,7 @@ func screensHandler(w http.ResponseWriter, r *http.Request) {
 		if setting.Position == "" {
 			setting.Position = displays.DefaultPosition(i, len(outputs))
 		}
-		views = append(views, screenView{Output: output, Mode: setting.Resolution, Rotation: setting.Rotation, Position: setting.Position})
+		views = append(views, screenView{Output: output, Mode: setting.Resolution, Rotation: setting.Rotation, Position: setting.Position, Enabled: setting.Enabled})
 	}
 	Render(w, "screens.html", map[string]any{"Content": "screens_content", "Title": "Screens", "User": username(r), "Screens": views, "Positions": positions})
 }
@@ -125,12 +126,17 @@ func displaysHandler(w http.ResponseWriter, r *http.Request) {
 	outputs, _ := displays.Detect()
 	type displayView struct {
 		Output                    displays.Output
+		Slot                      int
 		Type, URL, Plugin, Config string
 	}
 	views := make([]displayView, 0, len(outputs))
-	for i, output := range outputs {
-		a := db.GetDisplay(i + 1)
-		views = append(views, displayView{Output: output, Type: a.ContentType, URL: a.URL, Plugin: a.PluginName, Config: a.PluginConfig})
+	for _, output := range outputs {
+		screen := db.GetScreen(output.Name)
+		if !screen.Enabled {
+			continue
+		}
+		a := db.GetDisplay(screen.Slot)
+		views = append(views, displayView{Output: output, Slot: screen.Slot, Type: a.ContentType, URL: a.URL, Plugin: a.PluginName, Config: a.PluginConfig})
 	}
 	Render(w, "displays.html", map[string]any{"Content": "displays_content", "Title": "Displays", "User": username(r), "Displays": views, "Plugins": db.InstalledPluginNames()})
 }
@@ -293,13 +299,17 @@ func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
 	items := make([]displays.LayoutItem, 0, len(outputs))
 	for i, output := range outputs {
 		suffix := fmt.Sprintf("_%d", i)
+		screen := db.GetScreen(output.Name)
+		if !screen.Enabled {
+			continue
+		}
 		items = append(items, displays.LayoutItem{
 			Output:   output.Name,
 			Mode:     r.FormValue("mode" + suffix),
 			Rotation: r.FormValue("rotation" + suffix),
 			Position: r.FormValue("position" + suffix),
 		})
-		db.SaveScreen(i+1, output.Name, r.FormValue("mode"+suffix), r.FormValue("rotation"+suffix), r.FormValue("position"+suffix))
+		db.SaveScreen(i+1, output.Name, r.FormValue("mode"+suffix), r.FormValue("rotation"+suffix), r.FormValue("position"+suffix), r.FormValue("enabled"+suffix) == "on")
 	}
 	displays.ApplyLayout(items)
 	http.Redirect(w, r, "/screens", http.StatusSeeOther)
@@ -314,6 +324,10 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 	outputs, _ := displays.Detect()
 	for i, output := range outputs {
 		suffix := fmt.Sprintf("_%d", i)
+		screen := db.GetScreen(output.Name)
+		if !screen.Enabled {
+			continue
+		}
 		setting := db.DisplaySetting{ContentType: r.FormValue("type" + suffix), URL: r.FormValue("url" + suffix), PluginName: r.FormValue("plugin" + suffix), PluginConfig: r.FormValue("config" + suffix)}
 		if setting.ContentType == "" {
 			setting.ContentType = "browser"
@@ -321,9 +335,9 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 		if setting.PluginConfig == "" {
 			setting.PluginConfig = "{}"
 		}
-		db.SaveDisplay(i+1, setting)
+		db.SaveDisplay(screen.Slot, setting)
 		if setting.ContentType == "browser" && setting.URL != "" {
-			browser.Start(browser.Display{Slot: i + 1, URL: setting.URL, Output: output.Name})
+			browser.Start(browser.Display{Slot: screen.Slot, URL: setting.URL, Output: output.Name})
 		}
 	}
 	http.Redirect(w, r, "/displays", http.StatusSeeOther)

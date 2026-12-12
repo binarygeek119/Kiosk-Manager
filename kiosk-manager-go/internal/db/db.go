@@ -142,9 +142,11 @@ func Info() string {
 }
 
 type ScreenSetting struct {
+	Slot       int
 	Resolution string
 	Rotation   string
 	Position   string
+	Enabled    bool
 }
 
 type DisplaySetting struct {
@@ -195,11 +197,13 @@ func GetScreen(name string) ScreenSetting {
 	var setting ScreenSetting
 	var side string
 	var index int
-	err := DB.QueryRow(`SELECT resolution, rotation, position_side, position_index FROM screens WHERE name = ? ORDER BY id DESC LIMIT 1`, name).
-		Scan(&setting.Resolution, &setting.Rotation, &side, &index)
+	var enabled int
+	err := DB.QueryRow(`SELECT slot, resolution, rotation, position_side, position_index, enabled FROM screens WHERE name = ? ORDER BY id DESC LIMIT 1`, name).
+		Scan(&setting.Slot, &setting.Resolution, &setting.Rotation, &side, &index, &enabled)
 	if err != nil {
-		return ScreenSetting{Resolution: "auto", Rotation: "normal", Position: ""}
+		return ScreenSetting{Resolution: "auto", Rotation: "normal", Position: "", Enabled: false}
 	}
+	setting.Enabled = enabled == 1
 	if side == "center" {
 		setting.Position = "center"
 	} else if side != "" {
@@ -208,7 +212,7 @@ func GetScreen(name string) ScreenSetting {
 	return setting
 }
 
-func SaveScreen(slot int, name, resolution, rotation, position string) error {
+func SaveScreen(slot int, name, resolution, rotation, position string, enabled bool) error {
 	side := position
 	index := 0
 	if fields := strings.Fields(position); len(fields) > 0 {
@@ -217,12 +221,32 @@ func SaveScreen(slot int, name, resolution, rotation, position string) error {
 			fmt.Sscan(fields[1], &index)
 		}
 	}
-	result, err := DB.Exec(`UPDATE screens SET slot=?, resolution=?, rotation=?, position_side=?, position_index=? WHERE name=?`, slot, resolution, rotation, side, index, name)
+	enabledValue := 0
+	if enabled {
+		enabledValue = 1
+	}
+	result, err := DB.Exec(`UPDATE screens SET slot=?, resolution=?, rotation=?, position_side=?, position_index=?, enabled=? WHERE name=?`, slot, resolution, rotation, side, index, enabledValue, name)
 	if err != nil {
 		return err
 	}
 	if affected, _ := result.RowsAffected(); affected == 0 {
-		_, err = DB.Exec(`INSERT INTO screens (slot, name, resolution, rotation, position_side, position_index) VALUES (?, ?, ?, ?, ?, ?)`, slot, name, resolution, rotation, side, index)
+		_, err = DB.Exec(`INSERT INTO screens (slot, name, resolution, rotation, position_side, position_index, enabled) VALUES (?, ?, ?, ?, ?, ?, ?)`, slot, name, resolution, rotation, side, index, enabledValue)
 	}
 	return err
+}
+
+func EnabledScreenNames() map[string]bool {
+	result := map[string]bool{}
+	rows, err := DB.Query(`SELECT name FROM screens WHERE enabled=1`)
+	if err != nil {
+		return result
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var name string
+		if rows.Scan(&name) == nil {
+			result[name] = true
+		}
+	}
+	return result
 }

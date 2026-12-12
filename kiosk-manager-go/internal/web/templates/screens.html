@@ -6,6 +6,7 @@
 {{range $i, $screen := .Screens}}
 <div class="card">
 <strong>{{$screen.Output.Name}}</strong> {{if $screen.Output.Primary}}(primary){{end}}
+<label><input type="checkbox" name="enabled_{{$i}}" {{if $screen.Enabled}}checked{{end}} style="width:auto"/> Add this screen for use on the Displays page</label>
 <input type="hidden" name="output_{{$i}}" value="{{$screen.Output.Name}}"/>
 <label>Resolution</label>
 <select name="mode_{{$i}}">
