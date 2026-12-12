@@ -1,11 +1,25 @@
 {{define "content"}}
 <div class="card">
 <h1>Screens</h1>
-<p>Detected displays:</p>
 {{range .Outputs}}
 <div class="card">
-<strong>{{.Name}}</strong> {{if .Primary}}(primary){{end}}
-<br/>Modes: {{range .Modes}}{{.}} {{end}}
+<form method="post" action="/screens/apply">
+<input type="hidden" name="output" value="{{.Name}}"/>
+<strong>{{.Name}}</strong> {{if .Primary}}(primary){{end}}<br/>
+<label>Resolution</label>
+<select name="mode">
+<option value="auto">auto</option>
+{{range .Modes}}<option value="{{.}}">{{.}}</option>{{end}}
+</select>
+<label>Rotation</label>
+<select name="rotation">
+<option value="normal">normal</option>
+<option value="left">left</option>
+<option value="right">right</option>
+<option value="inverted">inverted</option>
+</select>
+<button type="submit">Apply</button>
+</form>
 </div>
 {{else}}
 <p>No displays detected.</p>

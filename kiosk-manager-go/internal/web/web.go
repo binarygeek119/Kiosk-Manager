@@ -48,6 +48,7 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/logout", logoutHandler)
 	mux.HandleFunc("/", guard(dashboardHandler))
 	mux.HandleFunc("/screens", guard(screensHandler))
+	mux.HandleFunc("/screens/apply", guard(screensApplyHandler))
 	mux.HandleFunc("/docker", guard(dockerHandler))
 	mux.HandleFunc("/docker/action", guard(dockerActionHandler))
 	mux.HandleFunc("/docker/compose", guard(dockerComposeHandler))
@@ -228,6 +229,19 @@ func updatesSelfHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	updates.SelfUpdate()
 	http.Redirect(w, r, "/updates", http.StatusSeeOther)
+}
+
+func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	r.ParseForm()
+	out := r.FormValue("output")
+	mode := r.FormValue("mode")
+	rot := r.FormValue("rotation")
+	displays.Apply(out, mode, rot)
+	http.Redirect(w, r, "/screens", http.StatusSeeOther)
 }
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {

@@ -74,3 +74,21 @@ func ToJSON(outputs []Output) string {
 	b, _ := json.Marshal(map[string]any{"ok": true, "outputs": outputs})
 	return string(b)
 }
+
+func Apply(output, mode, rotation string) error {
+	args := []string{"--output", output}
+	if mode != "" && mode != "auto" {
+		args = append(args, "--mode", mode)
+	}
+	if rotation != "" && rotation != "normal" {
+		args = append(args, "--rotate", rotation)
+	}
+	cmd := exec.Command("xrandr", args...)
+	env := os.Environ()
+	home := "/home/kiosk"
+	if v := os.Getenv("KIOSK_HOME"); v != "" {
+		home = v
+	}
+	cmd.Env = append(env, "DISPLAY=:0", "XAUTHORITY="+filepath.Join(home, ".Xauthority"))
+	return cmd.Run()
+}
