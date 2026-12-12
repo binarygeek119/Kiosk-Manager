@@ -71,6 +71,9 @@ func Start(d Display) error {
 	os.MkdirAll(profile, 0700)
 	port := 9222 + d.Slot
 	args := []string{"--kiosk", "--start-fullscreen", "--no-first-run", "--disable-session-crashed-bubble", "--disable-infobars", "--noerrdialogs", "--remote-debugging-port=" + strconv.Itoa(port), "--user-data-dir=" + profile, "--app=" + d.URL}
+	if os.Geteuid() == 0 {
+		args = append(args, "--no-sandbox", "--disable-setuid-sandbox")
+	}
 	cmd := exec.Command(bin, args...)
 	display := os.Getenv("DISPLAY")
 	if display == "" {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"html/template"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 
@@ -138,7 +139,7 @@ func displaysHandler(w http.ResponseWriter, r *http.Request) {
 		a := db.GetDisplay(screen.Slot)
 		views = append(views, displayView{Output: output, Slot: screen.Slot, Type: a.ContentType, URL: a.URL, Plugin: a.PluginName, Config: a.PluginConfig})
 	}
-	Render(w, "displays.html", map[string]any{"Content": "displays_content", "Title": "Displays", "User": username(r), "Displays": views, "Plugins": db.InstalledPluginNames()})
+	Render(w, "displays.html", map[string]any{"Content": "displays_content", "Title": "Displays", "User": username(r), "Displays": views, "Plugins": db.InstalledPluginNames(), "Message": r.URL.Query().Get("error")})
 }
 
 func pluginsHandler(w http.ResponseWriter, r *http.Request) {
@@ -322,6 +323,7 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	r.ParseForm()
 	outputs, _ := displays.Detect()
+	var launchError string
 	for i, output := range outputs {
 		suffix := fmt.Sprintf("_%d", i)
 		screen := db.GetScreen(output.Name)
@@ -337,10 +339,16 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		db.SaveDisplay(screen.Slot, setting)
 		if setting.ContentType == "browser" && setting.URL != "" {
-			browser.Start(browser.Display{Slot: screen.Slot, URL: setting.URL, Output: output.Name})
+			if err := browser.Start(browser.Display{Slot: screen.Slot, URL: setting.URL, Output: output.Name}); err != nil {
+				launchError = err.Error()
+			}
 		}
 	}
-	http.Redirect(w, r, "/displays", http.StatusSeeOther)
+	if launchError != "" {
+		http.Redirect(w, r, "/displays?error="+url.QueryEscape(launchError), http.StatusSeeOther)
+	} else {
+		http.Redirect(w, r, "/displays?saved=1", http.StatusSeeOther)
+	}
 }
 
 func displaysStopHandler(w http.ResponseWriter, r *http.Request) {
