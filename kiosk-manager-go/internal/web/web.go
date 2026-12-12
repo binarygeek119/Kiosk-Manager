@@ -12,6 +12,7 @@ import (
 	"github.com/binarygeek119/Kiosk-Manager/internal/displays"
 	"github.com/binarygeek119/Kiosk-Manager/internal/docker"
 	"github.com/binarygeek119/Kiosk-Manager/internal/plugins"
+	"github.com/binarygeek119/Kiosk-Manager/internal/updates"
 )
 
 //go:embed templates/*.html
@@ -54,6 +55,7 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/plugins", guard(pluginsHandler))
 	mux.HandleFunc("/store", guard(storeHandler))
 	mux.HandleFunc("/updates", guard(updatesHandler))
+	mux.HandleFunc("/updates/system", guard(updatesSystemHandler))
 	mux.HandleFunc("/system", guard(systemHandler))
 	mux.HandleFunc("/system/reboot", guard(systemActionHandler))
 	mux.HandleFunc("/system/shutdown", guard(systemActionHandler))
@@ -89,7 +91,7 @@ func storeHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func updatesHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "page.html", map[string]any{"Title": "Updates", "User": username(r)})
+	Render(w, "updates.html", map[string]any{"Title": "Updates", "User": username(r), "Count": updates.SystemUpdateCount(), "Distro": updates.Distro()})
 }
 
 func systemHandler(w http.ResponseWriter, r *http.Request) {
@@ -206,6 +208,15 @@ func systemActionHandler(w http.ResponseWriter, r *http.Request) {
 		os.Exit(0)
 	}
 	http.Redirect(w, r, "/system", http.StatusSeeOther)
+}
+
+func updatesSystemHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	updates.InstallSystemUpdates()
+	http.Redirect(w, r, "/updates", http.StatusSeeOther)
 }
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {

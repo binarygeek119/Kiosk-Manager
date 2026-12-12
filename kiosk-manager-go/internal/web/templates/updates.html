@@ -1,0 +1,9 @@
+{{define "content"}}
+<div class="card">
+<h1>Updates</h1>
+<p>Distro: {{.Distro}}</p>
+<p>System updates available: {{.Count}}</p>
+<form method="post" action="/updates/system"><button type="submit">Install System Updates</button></form>
+</div>
+{{end}}
+{{template "base" .}}
