@@ -469,8 +469,8 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 			if err := kmplugins.StartPlugin(setting.PluginName); err != nil {
 				launchError = err.Error()
 			} else if setting.PluginName == "screenstage-2" {
-				// give the plugin time to start, then ask it to spawn its display windows
-				go func(name string) {
+				// give the plugin time to start, then ensure this screen is assigned and spawn its display window
+				go func(name, screen string) {
 					time.Sleep(2 * time.Second)
 					port := 9890
 					dir := kmplugins.PluginDir() + "/" + name
@@ -482,8 +482,26 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 							}
 						}
 					}
+					// ensure the screen is in the plugin's assignments
+					resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/api/settings", port))
+					if err == nil {
+						var cur map[string]any
+						if json.NewDecoder(resp.Body).Decode(&cur) == nil {
+							assignments, _ := cur["assignments"].(map[string]any)
+							if assignments == nil {
+								assignments = map[string]any{}
+							}
+							if _, ok := assignments[screen]; !ok {
+								assignments[screen] = "movies"
+							}
+							cur["assignments"] = assignments
+							body, _ := json.Marshal(cur)
+							http.Post(fmt.Sprintf("http://127.0.0.1:%d/api/settings", port), "application/json", bytes.NewReader(body))
+						}
+						resp.Body.Close()
+					}
 					http.Post(fmt.Sprintf("http://127.0.0.1:%d/api/spawn-displays", port), "application/json", nil)
-				}(setting.PluginName)
+				}(setting.PluginName, output.Name)
 			}
 		}
 	}
