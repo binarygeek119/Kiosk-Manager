@@ -6,3 +6,4 @@ __pycache__/
 
 kiosk-manager/node_modules/
 kiosk-manager/.next/
+kiosk-webui-go-bin*
