@@ -85,6 +85,12 @@ if [ "${KIOSK_BROWSER_SKIP_DOWNLOAD:-0}" != "1" ]; then
   chmod 755 "$INSTALL_DIR/browser/kiosk-browser"
 fi
 
+# Fedora SELinux labels files downloaded into /tmp as temporary content.
+# Restore the executable labels after moving them under /opt.
+if command -v restorecon >/dev/null 2>&1; then
+  restorecon -RF "$INSTALL_DIR" >/dev/null 2>&1 || true
+fi
+
 # systemd service
 cat > "/etc/systemd/system/${SERVICE_NAME}.service" <<EOF
 [Unit]
