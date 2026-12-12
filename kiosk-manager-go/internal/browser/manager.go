@@ -57,6 +57,9 @@ func StopAll() {
 }
 
 func Start(d Display) error {
+	if os.Getenv("KIOSK_HEADLESS") == "1" || os.Getenv("DISPLAY") == "" {
+		return fmt.Errorf("browser displays require a graphical X11 session; server is running headless")
+	}
 	bin := browserBinary()
 	if bin == "" {
 		return fmt.Errorf("Chrome or Chromium is not installed")

@@ -2,6 +2,7 @@ package displays
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -53,6 +54,9 @@ func DefaultPosition(index, screenCount int) string {
 }
 
 func Detect() ([]Output, error) {
+	if os.Getenv("KIOSK_HEADLESS") == "1" || (os.Getenv("DISPLAY") == "" && os.Getenv("KIOSK_FORCE_DISPLAY") != "1") {
+		return []Output{}, nil
+	}
 	home := "/home/kiosk"
 	if v := os.Getenv("KIOSK_HOME"); v != "" {
 		home = v
@@ -135,6 +139,9 @@ func Apply(output, mode, rotation, pos string) error {
 }
 
 func ApplyLayout(items []LayoutItem) error {
+	if os.Getenv("KIOSK_HEADLESS") == "1" || (os.Getenv("DISPLAY") == "" && os.Getenv("KIOSK_FORCE_DISPLAY") != "1") {
+		return fmt.Errorf("screen layout requires a graphical X11 session; server is running headless")
+	}
 	if len(items) == 0 {
 		return nil
 	}

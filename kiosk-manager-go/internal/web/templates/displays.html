@@ -27,6 +27,7 @@
 </div>
 {{end}}
 {{if .Displays}}<button type="submit">Save and Launch</button>{{end}}
+{{if not .Displays}}<p>No graphical displays detected. Browser and plugin display assignments require a desktop/X11 session.</p>{{end}}
 </form>
 <form method="post" action="/displays/stop" style="margin-top:1rem"><button type="submit" class="danger">Stop All Browsers</button></form>
 </div>
