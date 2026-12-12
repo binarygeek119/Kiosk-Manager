@@ -22,8 +22,6 @@
 <option value="">Select plugin</option>
 {{range $.Plugins}}<option value="{{.}}" {{if eq $display.Plugin .}}selected{{end}}>{{.}}</option>{{end}}
 </select>
-<label>Plugin display configuration (JSON)</label>
-<textarea name="config_{{$i}}" rows="4" style="width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:.375rem;">{{$display.Config}}</textarea>
 </div>
 </div>
 {{end}}
