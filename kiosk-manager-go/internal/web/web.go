@@ -257,7 +257,7 @@ func storeHandler(w http.ResponseWriter, r *http.Request) {
 
 func updatesHandler(w http.ResponseWriter, r *http.Request) {
 	avail, tag := updates.SelfUpdateAvailable()
-	Render(w, "updates.html", map[string]any{"Content": "updates_content", "Title": "Updates", "User": username(r), "Count": updates.SystemUpdateCount(), "Distro": updates.Distro(), "SelfAvailable": avail, "SelfTag": tag})
+	Render(w, "updates.html", map[string]any{"Content": "updates_content", "Title": "Updates", "User": username(r), "Count": updates.SystemUpdateCount(), "Distro": updates.Distro(), "SelfAvailable": avail, "SelfTag": tag, "System": updates.SystemUpdateState()})
 }
 
 func systemHandler(w http.ResponseWriter, r *http.Request) {
@@ -381,7 +381,7 @@ func updatesSystemHandler(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	updates.InstallSystemUpdates()
+	updates.StartSystemUpdate()
 	http.Redirect(w, r, "/updates", http.StatusSeeOther)
 }
 

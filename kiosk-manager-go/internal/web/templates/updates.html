@@ -3,7 +3,9 @@
 <h1>Updates</h1>
 <p>Distro: {{.Distro}}</p>
 <p>System updates available: {{.Count}}</p>
-<form method="post" action="/updates/system"><button type="submit">Install System Updates</button></form>
+{{if .System.Running}}<p class="success">Installing system updates… this page will refresh automatically.</p><div class="card"><div class="spinner">Working…</div></div><script>setTimeout(()=>location.reload(),2000)</script>
+{{else if .System.Finished}}{{if .System.Success}}<p class="success">{{.System.Output}}</p>{{else}}<p class="error">System update failed: {{.System.Output}}</p>{{end}}{{end}}
+{{if not .System.Running}}<form method="post" action="/updates/system"><button type="submit">Install System Updates</button></form>{{end}}
 {{if .SelfAvailable}}
 <p>App update available: {{.SelfTag}}</p>
 <form method="post" action="/updates/self"><button type="submit">Update Kiosk Manager</button></form>

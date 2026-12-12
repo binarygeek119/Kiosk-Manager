@@ -7,7 +7,21 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
+	"time"
 )
+
+type SystemUpdateStatus struct {
+	Running    bool
+	Finished   bool
+	Success    bool
+	Output     string
+	StartedAt  time.Time
+	FinishedAt time.Time
+}
+
+var systemUpdateMu sync.RWMutex
+var systemUpdateStatus SystemUpdateStatus
 
 func Distro() string {
 	data, err := os.ReadFile("/etc/os-release")
@@ -66,4 +80,33 @@ func InstallSystemUpdates() error {
 	}
 }
 
+func StartSystemUpdate() bool {
+	systemUpdateMu.Lock()
+	if systemUpdateStatus.Running {
+		systemUpdateMu.Unlock()
+		return false
+	}
+	systemUpdateStatus = SystemUpdateStatus{Running: true, StartedAt: time.Now()}
+	systemUpdateMu.Unlock()
+	go func() {
+		err := InstallSystemUpdates()
+		systemUpdateMu.Lock()
+		systemUpdateStatus.Running = false
+		systemUpdateStatus.Finished = true
+		systemUpdateStatus.Success = err == nil
+		if err != nil {
+			systemUpdateStatus.Output = err.Error()
+		} else {
+			systemUpdateStatus.Output = "System updates completed successfully."
+		}
+		systemUpdateStatus.FinishedAt = time.Now()
+		systemUpdateMu.Unlock()
+	}()
+	return true
+}
 
+func SystemUpdateState() SystemUpdateStatus {
+	systemUpdateMu.RLock()
+	defer systemUpdateMu.RUnlock()
+	return systemUpdateStatus
+}
