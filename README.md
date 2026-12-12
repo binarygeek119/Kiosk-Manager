@@ -47,7 +47,6 @@ Plugins repository: [github.com/binarygeek119/Kiosk-Manager-Plugins](https://git
 ## Requirements
 
 - Ubuntu 24.04.4 LTS or Fedora Server/Desktop with root/sudo
-- Node.js 22+
 - At least one physical display
 - Network access for installation
 
@@ -55,15 +54,14 @@ Plugins repository: [github.com/binarygeek119/Kiosk-Manager-Plugins](https://git
 
 Copy and paste this command to install Kiosk Manager automatically:
 
-For Ubuntu:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/install.sh | sudo bash
 ```
 
-For Fedora:
+Uninstall:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/install-fedora.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager/main/uninstall.sh | sudo bash
 ```
 
 ## Quick Install
@@ -77,19 +75,11 @@ chmod +x install.sh
 sudo ./install.sh
 ```
 
-For Fedora Server/Desktop systems, use the Fedora installer instead:
-
-```bash
-chmod +x install-fedora.sh
-sudo ./install-fedora.sh
-```
-
 The installer will:
-1. Install Node.js 22
-2. Create required directories
-3. Install the application to `/opt/kiosk-manager`
+1. Install minimal dependencies (xrandr, curl)
+2. Download the Kiosk Manager Go binary
+3. Create required directories
 4. Set up systemd service for auto-start
-5. Configure display detection (DISPLAY=:0, XAUTHORITY)
 
 After installation, access the web UI at:
 
