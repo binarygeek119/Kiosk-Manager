@@ -1,0 +1,77 @@
+#!/bin/bash
+# Kiosk Manager (Go) installation script
+set -euo pipefail
+
+INSTALL_DIR="/opt/kiosk-manager"
+DATA_DIR="/var/lib/kiosk-manager"
+LOG_DIR="/var/log/kiosk-manager"
+SERVICE_NAME="kiosk-manager"
+GITHUB_REPO="binarygeek119/Kiosk-Manager"
+ARCH="$(uname -m)"
+case "$ARCH" in
+  x86_64) ARCH="amd64" ;;
+  aarch64) ARCH="arm64" ;;
+esac
+
+check_root() { [ "$(id -u)" -eq 0 ] || { echo "Run as root"; exit 1; }; }
+check_root
+
+# Detect package manager
+if command -v apt-get >/dev/null 2>&1; then
+  PKG=apt
+elif command -v dnf >/dev/null 2>&1; then
+  PKG=dnf
+else
+  echo "Unsupported OS"; exit 1
+fi
+
+install_deps() {
+  if [ "$PKG" = "apt" ]; then
+    apt-get update -y
+    apt-get install -y --no-install-recommends x11-xserver-utils curl ca-certificates
+  else
+    dnf install -y xorg-x11-server-utils curl ca-certificates
+  fi
+}
+
+install_deps
+
+mkdir -p "$INSTALL_DIR" "$DATA_DIR" "$LOG_DIR"
+chmod 755 "$INSTALL_DIR" "$DATA_DIR" "$LOG_DIR"
+
+# Download latest binary
+TAG="${KIOSK_VERSION:-latest}"
+if [ "$TAG" = "latest" ]; then
+  URL="https://github.com/$GITHUB_REPO/releases/latest/download/kiosk-manager-linux-$ARCH"
+else
+  URL="https://github.com/$GITHUB_REPO/releases/download/$TAG/kiosk-manager-linux-$ARCH"
+fi
+
+curl -fsSL -o "$INSTALL_DIR/kiosk-manager" "$URL"
+chmod 755 "$INSTALL_DIR/kiosk-manager"
+
+# systemd service
+cat > "/etc/systemd/system/${SERVICE_NAME}.service" <<EOF
+[Unit]
+Description=Kiosk Manager
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=$INSTALL_DIR
+Environment=KIOSK_DB_PATH=$DATA_DIR/data.db
+ExecStart=$INSTALL_DIR/kiosk-manager
+Restart=always
+RestartSec=5
+StandardOutput=append:$LOG_DIR/stdout.log
+StandardError=append:$LOG_DIR/stderr.log
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable "$SERVICE_NAME"
+systemctl restart "$SERVICE_NAME"
+
+echo "Kiosk Manager installed. Access http://$(hostname -I | awk '{print $1}'):8780"
