@@ -27,17 +27,18 @@ function applyRotation() {
   // screen-position setting. This keeps browser content oriented correctly
   // when the compositor does not expose a rotated Electron display bounds.
   const css = `
-    html, body { overflow: hidden !important; }
-    body {
+    html {
       position: absolute !important;
-      width: 100vh !important;
-      height: 100vw !important;
+      width: ${Math.abs(degrees) === 90 ? '100vh' : '100vw'} !important;
+      height: ${Math.abs(degrees) === 90 ? '100vw' : '100vh'} !important;
       top: 50% !important;
       left: 50% !important;
       margin: 0 !important;
+      overflow: hidden !important;
       transform: translate(-50%, -50%) rotate(${degrees}deg) !important;
       transform-origin: center center !important;
     }
+    body { width: 100% !important; height: 100% !important; margin: 0 !important; overflow: hidden !important; }
   `;
   win.webContents.insertCSS(css).catch(() => {});
 }
