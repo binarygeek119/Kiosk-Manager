@@ -22,6 +22,10 @@ function isCrashPage(url) {
 function applyRotation() {
   const degrees = { right: 90, left: -90, inverted: 180 }[rotation];
   if (!degrees) return;
+  const bounds = win.getContentBounds();
+  const quarterTurn = Math.abs(degrees) === 90;
+  const scale = quarterTurn ? Math.min(bounds.width / bounds.height, bounds.height / bounds.width) : 1;
+  win.webContents.setZoomFactor(quarterTurn ? 1 / scale : 1);
   // The rotation comes from the screen configuration, never from the
   // screen-position setting. This keeps browser content oriented correctly
   // when the compositor does not expose a rotated Electron display bounds.
@@ -29,14 +33,10 @@ function applyRotation() {
     const root = document.documentElement;
     const body = document.body;
     if (!root || !body) return;
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-    const quarterTurn = Math.abs(${degrees}) === 90;
-    const scale = quarterTurn ? Math.min(width / height, height / width) : 1;
     root.style.cssText += 'position:fixed!important;inset:0!important;overflow:hidden!important;';
     body.style.cssText += 'width:100%!important;height:100%!important;margin:0!important;overflow:hidden!important;';
     root.style.transformOrigin = 'center center';
-    root.style.transform = 'rotate(${degrees}deg) scale(' + scale + ')';
+    root.style.transform = 'rotate(${degrees}deg) scale(${scale})';
   })()`, true).catch(() => {});
 }
 
