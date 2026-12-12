@@ -38,6 +38,10 @@ install_deps() {
 
 install_deps
 
+# Stop an existing instance before replacing its executable. Writing directly
+# over a running Linux binary can fail with ETXTBSY (curl error 23).
+systemctl stop "$SERVICE_NAME" 2>/dev/null || true
+
 mkdir -p "$INSTALL_DIR" "$DATA_DIR" "$LOG_DIR"
 chmod 755 "$INSTALL_DIR" "$DATA_DIR" "$LOG_DIR"
 
@@ -49,7 +53,10 @@ else
   URL="https://github.com/$GITHUB_REPO/releases/download/$TAG/kiosk-manager-linux-$ARCH"
 fi
 
-curl -fsSL -o "$INSTALL_DIR/kiosk-manager" "$URL"
+APP_TMP="$(mktemp)"
+curl -fsSL -o "$APP_TMP" "$URL"
+install -m 755 "$APP_TMP" "$INSTALL_DIR/kiosk-manager"
+rm -f "$APP_TMP"
 chmod 755 "$INSTALL_DIR/kiosk-manager"
 
 # Download the bundled Electron/Chromium kiosk browser runtime.
