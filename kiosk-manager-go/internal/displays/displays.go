@@ -309,10 +309,7 @@ func applyKScreenLayout(items []LayoutItem, widths []int) error {
 		if rotation == "" {
 			rotation = "none"
 		}
-		args = append(args, "output."+item.Output+".rotation."+rotation, "output."+item.Output+".pos."+strconv.Itoa(x)+",0")
-		if item.Mode != "" && item.Mode != "auto" {
-			args = append(args, "output."+item.Output+".mode."+item.Mode)
-		}
+		args = append(args, "output."+item.Output+".rotation."+rotation, "output."+item.Output+".position."+strconv.Itoa(x)+",0")
 		x += widths[i]
 	}
 	cmd := exec.Command(path, args...)
