@@ -11,6 +11,7 @@ import (
 )
 
 type Plugin struct {
+	ID             string `json:"id"`
 	Name           string `json:"name"`
 	Version        string `json:"version"`
 	Description    string `json:"description"`
@@ -56,6 +57,11 @@ func FetchManifest(url string) ([]Plugin, error) {
 	if err := json.NewDecoder(resp.Body).Decode(&m); err != nil {
 		return nil, err
 	}
+	for i := range m.Plugins {
+		if m.Plugins[i].Name == "" {
+			m.Plugins[i].Name = m.Plugins[i].ID
+		}
+	}
 	return m.Plugins, nil
 }
 
@@ -69,6 +75,9 @@ func FetchRepository(repositoryURL, repositoryName string) ([]Plugin, error) {
 }
 
 func VersionNewer(candidate, installed string) bool {
+	if strings.TrimSpace(candidate) == strings.TrimSpace(installed) {
+		return false
+	}
 	parse := func(value string) []int {
 		value = strings.TrimPrefix(value, "v")
 		parts := strings.Split(value, ".")
@@ -84,7 +93,8 @@ func VersionNewer(candidate, installed string) bool {
 			return a[i] > b[i]
 		}
 	}
-	return false
+	// Non-semver catalog versions still get an update action when they differ.
+	return strings.TrimSpace(candidate) != strings.TrimSpace(installed)
 }
 
 func isGitHubRepo(url string) bool {

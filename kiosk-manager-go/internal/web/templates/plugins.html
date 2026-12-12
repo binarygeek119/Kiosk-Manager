@@ -7,7 +7,7 @@
 {{range .Plugins}}
 <div class="card">
 <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap">
-<div><h2>{{.Name}}</h2><p>Version {{.Version}} · {{.Repository}}</p></div>
+<div><h2>{{.Name}}</h2><p>Version {{.Version}} · {{.Repository}}{{if .LatestVersion}} · Latest {{.LatestVersion}}{{end}}</p></div>
 <div><strong>{{.Status}}</strong> · {{if .Enabled}}Enabled{{else}}Disabled{{end}}</div>
 </div>
 <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem">
