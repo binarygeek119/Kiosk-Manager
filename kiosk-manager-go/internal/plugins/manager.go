@@ -122,6 +122,7 @@ func StartPlugin(name string) error {
 		return err
 	}
 	running[name] = &InstalledPlugin{Name: name, Dir: dir, Port: port, Cmd: cmd, Manifest: m, Token: token}
+	InstallAppUnits(name, m)
 	return nil
 }
 
@@ -192,6 +193,7 @@ func RestartPlugin(name string) error { StopPlugin(name); return StartPlugin(nam
 
 func Uninstall(name string) error {
 	StopPlugin(name)
+	if manifest, err := InstalledManifest(name); err == nil { RemoveAppUnits(name, manifest) }
 	if err := os.RemoveAll(filepath.Join(PluginDir(), name)); err != nil {
 		return err
 	}

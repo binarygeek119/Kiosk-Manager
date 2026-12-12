@@ -120,6 +120,7 @@ func Install(name, downloadURL, repository string) error {
 	migrateLegacyData(target, configDir)
 	os.RemoveAll(filepath.Join(target, "config"))
 	os.RemoveAll(backup)
+	if err := InstallAppUnits(name, manifest); err != nil { return err }
 	// register in db handled by caller (web layer)
 	return nil
 }

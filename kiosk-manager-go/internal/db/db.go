@@ -334,6 +334,12 @@ func GetScreen(name string) ScreenSetting {
 	return setting
 }
 
+func ScreenRotation(slot int) string {
+	var rotation string
+	if DB.QueryRow(`SELECT rotation FROM screens WHERE slot=? ORDER BY id DESC LIMIT 1`, slot).Scan(&rotation) != nil || rotation == "" { return "normal" }
+	return rotation
+}
+
 func SaveScreen(slot int, name, resolution, rotation, position string, enabled bool) error {
 	if name == "" {
 		return fmt.Errorf("screen name is required")

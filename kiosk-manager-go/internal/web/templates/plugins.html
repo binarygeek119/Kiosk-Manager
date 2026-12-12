@@ -11,6 +11,11 @@
 <div><strong>{{.Status}}</strong> · {{if .Enabled}}Enabled{{else}}Disabled{{end}}</div>
 </div>
 <p>API routes: {{.RouteCount}} · Events: {{.EventCount}} · Settings: {{.SettingsCount}}</p>
+{{range .Apps}}
+<div class="card"><strong>App: {{.Name}}</strong> · Unit <code>{{.Unit}}</code><br/>Screen {{.Screen}} · Rotation {{.Rotation}} · State {{.State}}
+<form method="post" action="/plugins/app-action" style="display:inline;margin-left:.5rem"><input type="hidden" name="unit" value="{{.Unit}}"/><button name="action" value="start">Start</button><button name="action" value="stop">Stop</button><button name="action" value="restart">Restart</button></form>
+</div>
+{{end}}
 <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem">
 <form method="post" action="/plugins/action"><input type="hidden" name="name" value="{{.Name}}"/><button name="action" value="{{if .Running}}stop{{else}}start{{end}}">{{if .Running}}Stop{{else}}Start{{end}}</button></form>
 <form method="post" action="/plugins/action"><input type="hidden" name="name" value="{{.Name}}"/><button name="action" value="restart">Restart</button></form>

@@ -85,6 +85,7 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/displays/stop", guard(displaysStopHandler))
 	mux.HandleFunc("/plugins", guard(pluginsHandler))
 	mux.HandleFunc("/plugins/action", guard(pluginActionHandler))
+	mux.HandleFunc("/plugins/app-action", guard(pluginAppActionHandler))
 	mux.HandleFunc("/plugins/check-updates", guard(pluginCheckUpdatesHandler))
 	mux.HandleFunc("/plugins/{name}/manifest", guard(pluginManifestHandler))
 	mux.HandleFunc("/plugins/{name}/ui", guard(pluginUIHandler))
@@ -177,6 +178,7 @@ func pluginsHandler(w http.ResponseWriter, r *http.Request) {
 		RouteCount       int
 		EventCount       int
 		SettingsCount    int
+		Apps             []kmplugins.AppStatus
 	}
 	views := make([]pluginView, 0, len(installed))
 	for _, plugin := range installed {
@@ -193,6 +195,7 @@ func pluginsHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			view.EventCount = len(manifest.Events)
 			view.SettingsCount = len(manifest.Settings)
+			view.Apps = kmplugins.InstalledAppStatuses(plugin.Name, manifest)
 		}
 		if update, ok := updates[plugin.Name]; ok && kmplugins.VersionNewer(update.LatestVersion, plugin.Version) {
 			view.LatestVersion = update.LatestVersion
@@ -429,6 +432,7 @@ func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
 			saveError = err.Error()
 			continue
 		}
+		kmplugins.RestartInstalledAppsForScreen(i + 1)
 		if !enabled {
 			continue
 		}
@@ -705,6 +709,19 @@ func pluginCheckUpdatesHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	CheckPluginUpdates()
 	http.Redirect(w, r, "/plugins?message="+url.QueryEscape("Plugin update check complete."), http.StatusSeeOther)
+}
+
+func pluginAppActionHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	r.ParseForm()
+	unit, action := r.FormValue("unit"), r.FormValue("action")
+	if unit != "" {
+		kmplugins.AppAction(unit, action)
+	}
+	http.Redirect(w, r, "/plugins", http.StatusSeeOther)
 }
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {
