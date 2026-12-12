@@ -115,7 +115,7 @@ func screensHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		views = append(views, screenView{Output: output, Mode: setting.Resolution, Rotation: setting.Rotation, Position: setting.Position, Enabled: setting.Enabled})
 	}
-	Render(w, "screens.html", map[string]any{"Content": "screens_content", "Title": "Screens", "User": username(r), "Screens": views, "Positions": positions})
+	Render(w, "screens.html", map[string]any{"Content": "screens_content", "Title": "Screens", "User": username(r), "Screens": views, "Positions": positions, "Message": r.URL.Query().Get("error")})
 }
 
 func dockerHandler(w http.ResponseWriter, r *http.Request) {
@@ -314,8 +314,11 @@ func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
 			Position: r.FormValue("position" + suffix),
 		})
 	}
-	displays.ApplyLayout(items)
-	http.Redirect(w, r, "/screens", http.StatusSeeOther)
+	if err := displays.ApplyLayout(items); err != nil {
+		http.Redirect(w, r, "/screens?error="+url.QueryEscape(err.Error()), http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, "/screens?saved=1", http.StatusSeeOther)
 }
 
 func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
@@ -325,7 +328,7 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	r.ParseForm()
 	outputs, _ := displays.Detect()
-	applySavedScreenLayout(outputs)
+	layoutError := applySavedScreenLayout(outputs)
 	var launchError string
 	for i, output := range outputs {
 		suffix := fmt.Sprintf("_%d", i)
@@ -347,14 +350,18 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	if launchError != "" {
-		http.Redirect(w, r, "/displays?error="+url.QueryEscape(launchError), http.StatusSeeOther)
+	if launchError != "" || layoutError != "" {
+		message := launchError
+		if message == "" {
+			message = layoutError
+		}
+		http.Redirect(w, r, "/displays?error="+url.QueryEscape(message), http.StatusSeeOther)
 	} else {
 		http.Redirect(w, r, "/displays?saved=1", http.StatusSeeOther)
 	}
 }
 
-func applySavedScreenLayout(outputs []displays.Output) {
+func applySavedScreenLayout(outputs []displays.Output) string {
 	items := make([]displays.LayoutItem, 0, len(outputs))
 	for _, output := range outputs {
 		setting := db.GetScreen(output.Name)
@@ -364,8 +371,11 @@ func applySavedScreenLayout(outputs []displays.Output) {
 		items = append(items, displays.LayoutItem{Output: output.Name, Mode: setting.Resolution, Rotation: setting.Rotation, Position: setting.Position})
 	}
 	if len(items) > 0 {
-		displays.ApplyLayout(items)
+		if err := displays.ApplyLayout(items); err != nil {
+			return err.Error()
+		}
 	}
+	return ""
 }
 
 func displaysStopHandler(w http.ResponseWriter, r *http.Request) {

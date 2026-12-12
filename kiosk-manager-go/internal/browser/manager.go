@@ -91,7 +91,7 @@ func Start(d Display) error {
 		display = ":0"
 	}
 	cmd.Env = append(os.Environ(), "DISPLAY="+display)
-	if auth := os.Getenv("KIOSK_XAUTHORITY"); auth != "" {
+	if auth := findXAuthority(); auth != "" {
 		cmd.Env = append(cmd.Env, "XAUTHORITY="+auth)
 	}
 	if err := cmd.Start(); err != nil {
@@ -110,6 +110,23 @@ func Start(d Display) error {
 	}()
 	go watch(d.Slot)
 	return nil
+}
+
+func findXAuthority() string {
+	for _, candidate := range []string{os.Getenv("KIOSK_XAUTHORITY"), os.Getenv("XAUTHORITY")} {
+		if candidate != "" {
+			if _, err := os.Stat(candidate); err == nil {
+				return candidate
+			}
+		}
+	}
+	if candidates, _ := filepath.Glob("/run/user/*/xauth_*"); len(candidates) > 0 {
+		return candidates[0]
+	}
+	if candidates, _ := filepath.Glob("/home/*/.Xauthority"); len(candidates) > 0 {
+		return candidates[0]
+	}
+	return ""
 }
 
 func watch(slot int) {

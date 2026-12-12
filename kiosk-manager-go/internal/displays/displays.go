@@ -53,6 +53,44 @@ func DefaultPosition(index, screenCount int) string {
 	return "right " + strconv.Itoa(index-screenCount/2+1)
 }
 
+func x11Environment(home string) []string {
+	env := os.Environ()
+	display := os.Getenv("DISPLAY")
+	if display == "" {
+		display = ":0"
+	}
+	auth := os.Getenv("KIOSK_XAUTHORITY")
+	if auth == "" || !fileExists(auth) {
+		if candidate := os.Getenv("XAUTHORITY"); fileExists(candidate) {
+			auth = candidate
+		}
+	}
+	if auth == "" || !fileExists(auth) {
+		candidates, _ := filepath.Glob("/run/user/*/xauth_*")
+		if len(candidates) > 0 {
+			auth = candidates[0]
+		}
+	}
+	if auth == "" || !fileExists(auth) {
+		candidates, _ := filepath.Glob("/home/*/.Xauthority")
+		if len(candidates) > 0 {
+			auth = candidates[0]
+		}
+	}
+	if auth == "" {
+		auth = filepath.Join(home, ".Xauthority")
+	}
+	return append(env, "DISPLAY="+display, "XAUTHORITY="+auth)
+}
+
+func fileExists(path string) bool {
+	if path == "" {
+		return false
+	}
+	_, err := os.Stat(path)
+	return err == nil
+}
+
 func Detect() ([]Output, error) {
 	if os.Getenv("KIOSK_HEADLESS") == "1" {
 		return []Output{}, nil
@@ -61,16 +99,7 @@ func Detect() ([]Output, error) {
 	if v := os.Getenv("KIOSK_HOME"); v != "" {
 		home = v
 	}
-	env := os.Environ()
-	display := os.Getenv("DISPLAY")
-	if display == "" {
-		display = ":0"
-	}
-	auth := os.Getenv("KIOSK_XAUTHORITY")
-	if auth == "" {
-		auth = filepath.Join(home, ".Xauthority")
-	}
-	env = append(env, "DISPLAY="+display, "XAUTHORITY="+auth)
+	env := x11Environment(home)
 	cmd := exec.Command("xrandr", "--query")
 	cmd.Env = env
 	out, err := cmd.Output()
@@ -137,20 +166,11 @@ func Apply(output, mode, rotation, pos string) error {
 		args = append(args, "--pos", pos)
 	}
 	cmd := exec.Command("xrandr", args...)
-	env := os.Environ()
 	home := "/home/kiosk"
 	if v := os.Getenv("KIOSK_HOME"); v != "" {
 		home = v
 	}
-	display := os.Getenv("DISPLAY")
-	if display == "" {
-		display = ":0"
-	}
-	auth := os.Getenv("KIOSK_XAUTHORITY")
-	if auth == "" {
-		auth = filepath.Join(home, ".Xauthority")
-	}
-	cmd.Env = append(env, "DISPLAY="+display, "XAUTHORITY="+auth)
+	cmd.Env = x11Environment(home)
 	return cmd.Run()
 }
 
@@ -248,14 +268,6 @@ func ApplyLayout(items []LayoutItem) error {
 	if v := os.Getenv("KIOSK_HOME"); v != "" {
 		home = v
 	}
-	display := os.Getenv("DISPLAY")
-	if display == "" {
-		display = ":0"
-	}
-	auth := os.Getenv("KIOSK_XAUTHORITY")
-	if auth == "" {
-		auth = filepath.Join(home, ".Xauthority")
-	}
-	cmd.Env = append(os.Environ(), "DISPLAY="+display, "XAUTHORITY="+auth)
+	cmd.Env = x11Environment(home)
 	return cmd.Run()
 }

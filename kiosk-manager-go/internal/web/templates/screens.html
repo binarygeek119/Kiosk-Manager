@@ -2,6 +2,7 @@
 <div class="card">
 <h1>Screens</h1>
 <p>Detected displays: {{len .Screens}}. Positioning is relative to the center screen.</p>
+{{if .Message}}<p class="error">Screen layout error: {{.Message}}</p>{{end}}
 <form method="post" action="/screens/apply">
 {{range $i, $screen := .Screens}}
 <div class="card">
