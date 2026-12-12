@@ -62,6 +62,8 @@ After=network.target
 Type=simple
 WorkingDirectory=$INSTALL_DIR
 Environment=KIOSK_DB_PATH=$DATA_DIR/data.db
+Environment=DISPLAY=:0
+Environment=KIOSK_XAUTHORITY=/home/kiosk/.Xauthority
 ExecStart=$INSTALL_DIR/kiosk-manager
 Restart=always
 RestartSec=5

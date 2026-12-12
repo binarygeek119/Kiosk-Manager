@@ -57,7 +57,7 @@ func StopAll() {
 }
 
 func Start(d Display) error {
-	if os.Getenv("KIOSK_HEADLESS") == "1" || os.Getenv("DISPLAY") == "" {
+	if os.Getenv("KIOSK_HEADLESS") == "1" {
 		return fmt.Errorf("browser displays require a graphical X11 session; server is running headless")
 	}
 	bin := browserBinary()
@@ -72,7 +72,14 @@ func Start(d Display) error {
 	port := 9222 + d.Slot
 	args := []string{"--kiosk", "--start-fullscreen", "--no-first-run", "--disable-session-crashed-bubble", "--disable-infobars", "--noerrdialogs", "--remote-debugging-port=" + strconv.Itoa(port), "--user-data-dir=" + profile, "--app=" + d.URL}
 	cmd := exec.Command(bin, args...)
-	cmd.Env = append(os.Environ(), "DISPLAY=:0")
+	display := os.Getenv("DISPLAY")
+	if display == "" {
+		display = ":0"
+	}
+	cmd.Env = append(os.Environ(), "DISPLAY="+display)
+	if auth := os.Getenv("KIOSK_XAUTHORITY"); auth != "" {
+		cmd.Env = append(cmd.Env, "XAUTHORITY="+auth)
+	}
 	if err := cmd.Start(); err != nil {
 		return err
 	}

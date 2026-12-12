@@ -54,7 +54,7 @@ func DefaultPosition(index, screenCount int) string {
 }
 
 func Detect() ([]Output, error) {
-	if os.Getenv("KIOSK_HEADLESS") == "1" || (os.Getenv("DISPLAY") == "" && os.Getenv("KIOSK_FORCE_DISPLAY") != "1") {
+	if os.Getenv("KIOSK_HEADLESS") == "1" {
 		return []Output{}, nil
 	}
 	home := "/home/kiosk"
@@ -62,7 +62,15 @@ func Detect() ([]Output, error) {
 		home = v
 	}
 	env := os.Environ()
-	env = append(env, "DISPLAY=:0", "XAUTHORITY="+filepath.Join(home, ".Xauthority"))
+	display := os.Getenv("DISPLAY")
+	if display == "" {
+		display = ":0"
+	}
+	auth := os.Getenv("KIOSK_XAUTHORITY")
+	if auth == "" {
+		auth = filepath.Join(home, ".Xauthority")
+	}
+	env = append(env, "DISPLAY="+display, "XAUTHORITY="+auth)
 	cmd := exec.Command("xrandr", "--query")
 	cmd.Env = env
 	out, err := cmd.Output()
@@ -134,12 +142,20 @@ func Apply(output, mode, rotation, pos string) error {
 	if v := os.Getenv("KIOSK_HOME"); v != "" {
 		home = v
 	}
-	cmd.Env = append(env, "DISPLAY=:0", "XAUTHORITY="+filepath.Join(home, ".Xauthority"))
+	display := os.Getenv("DISPLAY")
+	if display == "" {
+		display = ":0"
+	}
+	auth := os.Getenv("KIOSK_XAUTHORITY")
+	if auth == "" {
+		auth = filepath.Join(home, ".Xauthority")
+	}
+	cmd.Env = append(env, "DISPLAY="+display, "XAUTHORITY="+auth)
 	return cmd.Run()
 }
 
 func ApplyLayout(items []LayoutItem) error {
-	if os.Getenv("KIOSK_HEADLESS") == "1" || (os.Getenv("DISPLAY") == "" && os.Getenv("KIOSK_FORCE_DISPLAY") != "1") {
+	if os.Getenv("KIOSK_HEADLESS") == "1" {
 		return fmt.Errorf("screen layout requires a graphical X11 session; server is running headless")
 	}
 	if len(items) == 0 {
@@ -232,6 +248,14 @@ func ApplyLayout(items []LayoutItem) error {
 	if v := os.Getenv("KIOSK_HOME"); v != "" {
 		home = v
 	}
-	cmd.Env = append(os.Environ(), "DISPLAY=:0", "XAUTHORITY="+filepath.Join(home, ".Xauthority"))
+	display := os.Getenv("DISPLAY")
+	if display == "" {
+		display = ":0"
+	}
+	auth := os.Getenv("KIOSK_XAUTHORITY")
+	if auth == "" {
+		auth = filepath.Join(home, ".Xauthority")
+	}
+	cmd.Env = append(os.Environ(), "DISPLAY="+display, "XAUTHORITY="+auth)
 	return cmd.Run()
 }
