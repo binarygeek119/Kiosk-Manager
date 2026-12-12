@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"bytes"
 	"embed"
 	"html/template"
 	"net/http"
@@ -27,7 +28,20 @@ func LoadTemplates() {
 
 func Render(w http.ResponseWriter, name string, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := templates.ExecuteTemplate(w, name, data); err != nil {
+	m, _ := data.(map[string]any)
+	if m == nil {
+		m = map[string]any{}
+	}
+	contentName, _ := m["Content"].(string)
+	if contentName != "" {
+		var buf bytes.Buffer
+		if err := templates.ExecuteTemplate(&buf, contentName, data); err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		m["ContentHTML"] = template.HTML(buf.String())
+	}
+	if err := templates.ExecuteTemplate(w, "base", data); err != nil {
 		http.Error(w, err.Error(), 500)
 	}
 }
@@ -70,43 +84,43 @@ func Routes(mux *http.ServeMux) {
 }
 
 func dashboardHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "dashboard.html", map[string]any{"User": username(r)})
+	Render(w, "dashboard.html", map[string]any{"Content": "dashboard_content", "User": username(r)})
 }
 
 func screensHandler(w http.ResponseWriter, r *http.Request) {
 	outputs, _ := displays.Detect()
-	Render(w, "screens.html", map[string]any{"Title": "Screens", "User": username(r), "Outputs": outputs})
+	Render(w, "screens.html", map[string]any{"Content": "screens_content", "Title": "Screens", "User": username(r), "Outputs": outputs})
 }
 
 func dockerHandler(w http.ResponseWriter, r *http.Request) {
 	containers, _ := docker.ListContainers()
-	Render(w, "docker.html", map[string]any{"Title": "Docker", "User": username(r), "Available": docker.Available(), "Containers": containers})
+	Render(w, "docker.html", map[string]any{"Content": "docker_content", "Title": "Docker", "User": username(r), "Available": docker.Available(), "Containers": containers})
 }
 
 func displaysHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "page.html", map[string]any{"Title": "Displays", "User": username(r)})
+	Render(w, "page.html", map[string]any{"Content": "page_content", "Title": "Displays", "User": username(r)})
 }
 
 func pluginsHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "page.html", map[string]any{"Title": "Plugins", "User": username(r)})
+	Render(w, "page.html", map[string]any{"Content": "page_content", "Title": "Plugins", "User": username(r)})
 }
 
 func storeHandler(w http.ResponseWriter, r *http.Request) {
 	pl, _ := kmplugins.FetchManifest("https://github.com/binarygeek119/Kiosk-Manager-Plugins")
-	Render(w, "store.html", map[string]any{"Title": "Plugin Store", "User": username(r), "Plugins": pl})
+	Render(w, "store.html", map[string]any{"Content": "store_content", "Title": "Plugin Store", "User": username(r), "Plugins": pl})
 }
 
 func updatesHandler(w http.ResponseWriter, r *http.Request) {
 	avail, tag := updates.SelfUpdateAvailable()
-	Render(w, "updates.html", map[string]any{"Title": "Updates", "User": username(r), "Count": updates.SystemUpdateCount(), "Distro": updates.Distro(), "SelfAvailable": avail, "SelfTag": tag})
+	Render(w, "updates.html", map[string]any{"Content": "updates_content", "Title": "Updates", "User": username(r), "Count": updates.SystemUpdateCount(), "Distro": updates.Distro(), "SelfAvailable": avail, "SelfTag": tag})
 }
 
 func systemHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "system.html", map[string]any{"Title": "System", "User": username(r)})
+	Render(w, "system.html", map[string]any{"Content": "system_content", "Title": "System", "User": username(r)})
 }
 
 func aboutHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "about.html", map[string]any{"Title": "About", "User": username(r), "Version": "1.0.0"})
+	Render(w, "about.html", map[string]any{"Content": "about_content", "Title": "About", "User": username(r), "Version": "1.0.0"})
 }
 
 func username(r *http.Request) string {
