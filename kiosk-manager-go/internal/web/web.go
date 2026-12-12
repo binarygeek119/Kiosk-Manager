@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/binarygeek119/Kiosk-Manager/internal/auth"
 	"github.com/binarygeek119/Kiosk-Manager/internal/browser"
@@ -82,6 +83,7 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/displays/stop", guard(displaysStopHandler))
 	mux.HandleFunc("/plugins", guard(pluginsHandler))
 	mux.HandleFunc("/plugins/action", guard(pluginActionHandler))
+	mux.HandleFunc("/plugins/check-updates", guard(pluginCheckUpdatesHandler))
 	mux.HandleFunc("/plugins/{name}", guard(pluginUIHandler))
 	mux.HandleFunc("/plugins/{name}/proxy/{path...}", guard(pluginProxyHandler))
 	mux.HandleFunc("/store", guard(storeHandler))
@@ -157,19 +159,7 @@ func displaysHandler(w http.ResponseWriter, r *http.Request) {
 
 func pluginsHandler(w http.ResponseWriter, r *http.Request) {
 	installed := db.ListInstalledPlugins()
-	latest := map[string]kmplugins.Plugin{}
-	for _, repo := range db.ListPluginRepositories() {
-		if !repo.Enabled {
-			continue
-		}
-		items, err := kmplugins.FetchRepository(repo.URL, repo.Name)
-		if err != nil {
-			continue
-		}
-		for _, item := range items {
-			latest[item.Name] = item
-		}
-	}
+	updates := db.ListPluginUpdates()
 	type pluginView struct {
 		db.InstalledPlugin
 		Enabled          bool
@@ -189,19 +179,47 @@ func pluginsHandler(w http.ResponseWriter, r *http.Request) {
 			status = "Running"
 		}
 		view := pluginView{InstalledPlugin: plugin, Enabled: enabled, Running: running, Status: status}
-		if candidate, ok := latest[plugin.Name]; ok {
-			view.LatestVersion = candidate.Version
-			view.UpdateAvailable = kmplugins.VersionNewer(candidate.Version, plugin.Version)
-			view.UpdateURL = candidate.DownloadURL
-			view.UpdateRepository = candidate.RepositoryURL
+		if update, ok := updates[plugin.Name]; ok && kmplugins.VersionNewer(update.LatestVersion, plugin.Version) {
+			view.LatestVersion = update.LatestVersion
+			view.UpdateAvailable = true
+			view.UpdateURL = update.DownloadURL
+			view.UpdateRepository = update.Repository
 		}
 		views = append(views, view)
 	}
 	message := r.URL.Query().Get("message")
-	if r.URL.Query().Get("checked") == "1" {
-		message = "Plugin update check complete."
-	}
 	Render(w, "plugins.html", map[string]any{"Content": "plugins_content", "Title": "Plugins", "User": username(r), "Plugins": views, "Message": message})
+}
+
+func CheckPluginUpdates() {
+	installed := db.ListInstalledPlugins()
+	for _, repo := range db.ListPluginRepositories() {
+		if !repo.Enabled {
+			continue
+		}
+		items, err := kmplugins.FetchRepository(repo.URL, repo.Name)
+		if err != nil {
+			continue
+		}
+		for _, item := range items {
+			for _, plugin := range installed {
+				if plugin.Name == item.Name && kmplugins.VersionNewer(item.Version, plugin.Version) {
+					db.SavePluginUpdate(db.PluginUpdate{PluginName: item.Name, LatestVersion: item.Version, DownloadURL: item.DownloadURL, Repository: item.RepositoryURL})
+				}
+			}
+		}
+	}
+}
+
+func StartPluginUpdateChecker() {
+	go func() {
+		CheckPluginUpdates()
+		ticker := time.NewTicker(24 * time.Hour)
+		defer ticker.Stop()
+		for range ticker.C {
+			CheckPluginUpdates()
+		}
+	}()
 }
 
 func storeHandler(w http.ResponseWriter, r *http.Request) {
@@ -587,10 +605,20 @@ func pluginActionHandler(w http.ResponseWriter, r *http.Request) {
 			json.Unmarshal(manifestBytes, &manifest)
 			version, _ := manifest["version"].(string)
 			db.RegisterPlugin(name, version, r.FormValue("repository"), string(manifestBytes))
+			db.DeletePluginUpdate(name)
 			kmplugins.RestartPlugin(name)
 		}
 	}
 	http.Redirect(w, r, "/plugins?message="+url.QueryEscape("Plugin action completed."), http.StatusSeeOther)
+}
+
+func pluginCheckUpdatesHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	CheckPluginUpdates()
+	http.Redirect(w, r, "/plugins?message="+url.QueryEscape("Plugin update check complete."), http.StatusSeeOther)
 }
 
 func logoutHandler(w http.ResponseWriter, r *http.Request) {

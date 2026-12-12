@@ -82,6 +82,13 @@ CREATE TABLE IF NOT EXISTS plugin_repositories (
   enabled INTEGER NOT NULL DEFAULT 1,
   added_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS plugin_updates (
+  plugin_name TEXT PRIMARY KEY,
+  latest_version TEXT NOT NULL,
+  download_url TEXT NOT NULL,
+  repository TEXT NOT NULL,
+  checked_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
 `
 	if _, err := DB.Exec(schema); err != nil {
 		return err
@@ -275,6 +282,38 @@ func DeletePlugin(name string) error {
 	_, err := DB.Exec(`DELETE FROM plugins WHERE name=?`, name)
 	return err
 }
+
+type PluginUpdate struct {
+	PluginName    string
+	LatestVersion string
+	DownloadURL   string
+	Repository    string
+	CheckedAt     string
+}
+
+func SavePluginUpdate(update PluginUpdate) error {
+	_, err := DB.Exec(`INSERT INTO plugin_updates (plugin_name, latest_version, download_url, repository, checked_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+		ON CONFLICT(plugin_name) DO UPDATE SET latest_version=excluded.latest_version, download_url=excluded.download_url, repository=excluded.repository, checked_at=CURRENT_TIMESTAMP`, update.PluginName, update.LatestVersion, update.DownloadURL, update.Repository)
+	return err
+}
+
+func ListPluginUpdates() map[string]PluginUpdate {
+	result := map[string]PluginUpdate{}
+	rows, err := DB.Query(`SELECT plugin_name, latest_version, download_url, repository, checked_at FROM plugin_updates`)
+	if err != nil {
+		return result
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var u PluginUpdate
+		if rows.Scan(&u.PluginName, &u.LatestVersion, &u.DownloadURL, &u.Repository, &u.CheckedAt) == nil {
+			result[u.PluginName] = u
+		}
+	}
+	return result
+}
+
+func DeletePluginUpdate(name string) { DB.Exec(`DELETE FROM plugin_updates WHERE plugin_name=?`, name) }
 
 func GetScreen(name string) ScreenSetting {
 	var setting ScreenSetting

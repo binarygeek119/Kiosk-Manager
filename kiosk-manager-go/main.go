@@ -49,6 +49,7 @@ func main() {
 		rows.Close()
 	}
 	web.LoadTemplates()
+	web.StartPluginUpdateChecker()
 
 	mux := http.NewServeMux()
 	web.Routes(mux)

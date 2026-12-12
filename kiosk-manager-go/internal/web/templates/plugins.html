@@ -3,7 +3,7 @@
 <h1>Plugins</h1>
 <p>Installed plugins and runtime status.</p>
 {{if .Message}}<p class="success">{{.Message}}</p>{{end}}
-<form method="get" action="/plugins"><input type="hidden" name="checked" value="1"/><button type="submit">Check for Updates</button></form>
+<form method="post" action="/plugins/check-updates"><button type="submit">Check for Updates</button></form>
 {{range .Plugins}}
 <div class="card">
 <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap">
