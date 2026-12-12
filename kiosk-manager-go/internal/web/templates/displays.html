@@ -1,0 +1,45 @@
+{{define "displays_content"}}
+<div class="card">
+<h1>Displays</h1>
+<p>Assign browser URLs or installed plugins to each screen.</p>
+<form method="post" action="/displays/save">
+{{range $i, $display := .Displays}}
+<div class="card">
+<h2>{{$display.Output.Name}}</h2>
+<label>Content</label>
+<select name="type_{{$i}}" onchange="toggleDisplay(this, {{$i}})">
+<option value="browser" {{if eq $display.Type "browser"}}selected{{end}}>Browser</option>
+<option value="plugin" {{if eq $display.Type "plugin"}}selected{{end}}>Plugin</option>
+</select>
+<div id="browser-{{$i}}" class="browser-fields">
+<label>URL</label>
+<input name="url_{{$i}}" value="{{$display.URL}}" placeholder="https://example.com"/>
+</div>
+<div id="plugin-{{$i}}" class="plugin-fields">
+<label>Plugin</label>
+<select name="plugin_{{$i}}">
+<option value="">Select plugin</option>
+{{range $.Plugins}}<option value="{{.}}" {{if eq $display.Plugin .}}selected{{end}}>{{.}}</option>{{end}}
+</select>
+<label>Plugin display configuration (JSON)</label>
+<textarea name="config_{{$i}}" rows="4" style="width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:.375rem;">{{$display.Config}}</textarea>
+</div>
+</div>
+{{end}}
+{{if .Displays}}<button type="submit">Save and Launch</button>{{end}}
+</form>
+<form method="post" action="/displays/stop" style="margin-top:1rem"><button type="submit" class="danger">Stop All Browsers</button></form>
+</div>
+<script>
+function toggleDisplay(select, index) {
+  document.getElementById('browser-' + index).style.display = select.value === 'browser' ? 'block' : 'none';
+  document.getElementById('plugin-' + index).style.display = select.value === 'plugin' ? 'block' : 'none';
+}
+document.querySelectorAll('select[name^="type_"]').forEach((el, index) => toggleDisplay(el, index));
+document.addEventListener('keydown', function(event) {
+  if (event.key.toLowerCase() === 'c' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) {
+    fetch('/displays/stop', {method:'POST'});
+  }
+});
+</script>
+{{end}}

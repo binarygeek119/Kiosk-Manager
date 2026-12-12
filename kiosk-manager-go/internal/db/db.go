@@ -86,6 +86,13 @@ CREATE TABLE IF NOT EXISTS plugin_repositories (
 	if _, err := DB.Exec(schema); err != nil {
 		return err
 	}
+	for _, statement := range []string{
+		`ALTER TABLE displays ADD COLUMN content_type TEXT NOT NULL DEFAULT 'browser'`,
+		`ALTER TABLE displays ADD COLUMN plugin_name TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE displays ADD COLUMN plugin_config TEXT NOT NULL DEFAULT '{}'`,
+	} {
+		DB.Exec(statement)
+	}
 	// seed default repo
 	DB.Exec(`INSERT OR IGNORE INTO plugin_repositories (name, url) VALUES (?, ?)`,
 		"Official", "https://raw.githubusercontent.com/binarygeek119/Kiosk-Manager-Plugins/main/manifest.json")
@@ -138,6 +145,50 @@ type ScreenSetting struct {
 	Resolution string
 	Rotation   string
 	Position   string
+}
+
+type DisplaySetting struct {
+	ContentType  string
+	URL          string
+	PluginName   string
+	PluginConfig string
+}
+
+func GetDisplay(slot int) DisplaySetting {
+	var s DisplaySetting
+	err := DB.QueryRow(`SELECT content_type, url, plugin_name, plugin_config FROM displays WHERE screen_slot=? ORDER BY id DESC LIMIT 1`, slot).
+		Scan(&s.ContentType, &s.URL, &s.PluginName, &s.PluginConfig)
+	if err != nil {
+		return DisplaySetting{ContentType: "browser", PluginConfig: "{}"}
+	}
+	return s
+}
+
+func SaveDisplay(slot int, setting DisplaySetting) error {
+	result, err := DB.Exec(`UPDATE displays SET content_type=?, url=?, plugin_name=?, plugin_config=? WHERE screen_slot=?`, setting.ContentType, setting.URL, setting.PluginName, setting.PluginConfig, slot)
+	if err != nil {
+		return err
+	}
+	if affected, _ := result.RowsAffected(); affected == 0 {
+		_, err = DB.Exec(`INSERT INTO displays (screen_slot, url, content_type, plugin_name, plugin_config) VALUES (?, ?, ?, ?, ?)`, slot, setting.URL, setting.ContentType, setting.PluginName, setting.PluginConfig)
+	}
+	return err
+}
+
+func InstalledPluginNames() []string {
+	rows, err := DB.Query(`SELECT name FROM plugins WHERE enabled=1 ORDER BY name`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var name string
+		if rows.Scan(&name) == nil {
+			names = append(names, name)
+		}
+	}
+	return names
 }
 
 func GetScreen(name string) ScreenSetting {

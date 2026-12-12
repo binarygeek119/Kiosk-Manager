@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/binarygeek119/Kiosk-Manager/internal/auth"
+	"github.com/binarygeek119/Kiosk-Manager/internal/browser"
 	"github.com/binarygeek119/Kiosk-Manager/internal/db"
 	"github.com/binarygeek119/Kiosk-Manager/internal/plugins"
 	"github.com/binarygeek119/Kiosk-Manager/internal/web"
@@ -34,6 +35,16 @@ func main() {
 			var name string
 			rows.Scan(&name)
 			plugins.StartPlugin(name)
+		}
+		rows.Close()
+	}
+	if rows, err := db.DB.Query("SELECT screen_slot, url FROM displays WHERE content_type='browser' AND enabled=1 AND url != ''"); err == nil {
+		for rows.Next() {
+			var slot int
+			var url string
+			if rows.Scan(&slot, &url) == nil {
+				browser.Start(browser.Display{Slot: slot, URL: url})
+			}
 		}
 		rows.Close()
 	}

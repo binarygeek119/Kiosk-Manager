@@ -11,6 +11,7 @@ import (
 	"os/exec"
 
 	"github.com/binarygeek119/Kiosk-Manager/internal/auth"
+	"github.com/binarygeek119/Kiosk-Manager/internal/browser"
 	"github.com/binarygeek119/Kiosk-Manager/internal/db"
 	"github.com/binarygeek119/Kiosk-Manager/internal/displays"
 	"github.com/binarygeek119/Kiosk-Manager/internal/docker"
@@ -74,6 +75,8 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/docker/action", guard(dockerActionHandler))
 	mux.HandleFunc("/docker/compose", guard(dockerComposeHandler))
 	mux.HandleFunc("/displays", guard(displaysHandler))
+	mux.HandleFunc("/displays/save", guard(displaysSaveHandler))
+	mux.HandleFunc("/displays/stop", guard(displaysStopHandler))
 	mux.HandleFunc("/plugins", guard(pluginsHandler))
 	mux.HandleFunc("/plugins/{name}", guard(pluginUIHandler))
 	mux.HandleFunc("/plugins/{name}/proxy/{path...}", guard(pluginProxyHandler))
@@ -119,7 +122,17 @@ func dockerHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func displaysHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "page.html", map[string]any{"Content": "page_content", "Title": "Displays", "User": username(r)})
+	outputs, _ := displays.Detect()
+	type displayView struct {
+		Output                    displays.Output
+		Type, URL, Plugin, Config string
+	}
+	views := make([]displayView, 0, len(outputs))
+	for i, output := range outputs {
+		a := db.GetDisplay(i + 1)
+		views = append(views, displayView{Output: output, Type: a.ContentType, URL: a.URL, Plugin: a.PluginName, Config: a.PluginConfig})
+	}
+	Render(w, "displays.html", map[string]any{"Content": "displays_content", "Title": "Displays", "User": username(r), "Displays": views, "Plugins": db.InstalledPluginNames()})
 }
 
 func pluginsHandler(w http.ResponseWriter, r *http.Request) {
@@ -290,6 +303,39 @@ func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	displays.ApplyLayout(items)
 	http.Redirect(w, r, "/screens", http.StatusSeeOther)
+}
+
+func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	r.ParseForm()
+	outputs, _ := displays.Detect()
+	for i, output := range outputs {
+		suffix := fmt.Sprintf("_%d", i)
+		setting := db.DisplaySetting{ContentType: r.FormValue("type" + suffix), URL: r.FormValue("url" + suffix), PluginName: r.FormValue("plugin" + suffix), PluginConfig: r.FormValue("config" + suffix)}
+		if setting.ContentType == "" {
+			setting.ContentType = "browser"
+		}
+		if setting.PluginConfig == "" {
+			setting.PluginConfig = "{}"
+		}
+		db.SaveDisplay(i+1, setting)
+		if setting.ContentType == "browser" && setting.URL != "" {
+			browser.Start(browser.Display{Slot: i + 1, URL: setting.URL, Output: output.Name})
+		}
+	}
+	http.Redirect(w, r, "/displays", http.StatusSeeOther)
+}
+
+func displaysStopHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	browser.StopAll()
+	http.Redirect(w, r, "/displays", http.StatusSeeOther)
 }
 
 func storeInstallHandler(w http.ResponseWriter, r *http.Request) {
