@@ -86,6 +86,16 @@ CREATE TABLE IF NOT EXISTS plugin_repositories (
 	if _, err := DB.Exec(schema); err != nil {
 		return err
 	}
+	// Keep databases created by early development builds compatible.
+	for _, statement := range []string{
+		`ALTER TABLE screens ADD COLUMN rotation TEXT NOT NULL DEFAULT 'normal'`,
+		`ALTER TABLE screens ADD COLUMN resolution TEXT NOT NULL DEFAULT 'auto'`,
+		`ALTER TABLE screens ADD COLUMN position_side TEXT NOT NULL DEFAULT 'center'`,
+		`ALTER TABLE screens ADD COLUMN position_index INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE screens ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1`,
+	} {
+		DB.Exec(statement)
+	}
 	for _, statement := range []string{
 		`ALTER TABLE displays ADD COLUMN content_type TEXT NOT NULL DEFAULT 'browser'`,
 		`ALTER TABLE displays ADD COLUMN plugin_name TEXT NOT NULL DEFAULT ''`,
@@ -213,6 +223,15 @@ func GetScreen(name string) ScreenSetting {
 }
 
 func SaveScreen(slot int, name, resolution, rotation, position string, enabled bool) error {
+	if name == "" {
+		return fmt.Errorf("screen name is required")
+	}
+	if rotation == "" {
+		rotation = "normal"
+	}
+	if resolution == "" {
+		resolution = "auto"
+	}
 	side := position
 	index := 0
 	if fields := strings.Fields(position); len(fields) > 0 {

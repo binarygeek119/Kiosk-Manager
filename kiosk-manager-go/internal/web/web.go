@@ -115,7 +115,11 @@ func screensHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		views = append(views, screenView{Output: output, Mode: setting.Resolution, Rotation: setting.Rotation, Position: setting.Position, Enabled: setting.Enabled})
 	}
-	Render(w, "screens.html", map[string]any{"Content": "screens_content", "Title": "Screens", "User": username(r), "Screens": views, "Positions": positions, "Message": r.URL.Query().Get("error")})
+	message := r.URL.Query().Get("error")
+	if message == "" && r.URL.Query().Get("saved") == "1" {
+		message = "Screen settings saved to the database."
+	}
+	Render(w, "screens.html", map[string]any{"Content": "screens_content", "Title": "Screens", "User": username(r), "Screens": views, "Positions": positions, "Message": message})
 }
 
 func dockerHandler(w http.ResponseWriter, r *http.Request) {
@@ -298,10 +302,12 @@ func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
 	outputs, _ := displays.Detect()
 	items := make([]displays.LayoutItem, 0, len(outputs))
+	var saveError string
 	for i, output := range outputs {
 		suffix := fmt.Sprintf("_%d", i)
 		enabled := r.FormValue("enabled"+suffix) == "on"
 		if err := db.SaveScreen(i+1, output.Name, r.FormValue("mode"+suffix), r.FormValue("rotation"+suffix), r.FormValue("position"+suffix), enabled); err != nil {
+			saveError = err.Error()
 			continue
 		}
 		if !enabled {
@@ -313,6 +319,10 @@ func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
 			Rotation: r.FormValue("rotation" + suffix),
 			Position: r.FormValue("position" + suffix),
 		})
+	}
+	if saveError != "" {
+		http.Redirect(w, r, "/screens?error="+url.QueryEscape("database save failed: "+saveError), http.StatusSeeOther)
+		return
 	}
 	if err := displays.ApplyLayout(items); err != nil {
 		http.Redirect(w, r, "/screens?error="+url.QueryEscape(err.Error()), http.StatusSeeOther)
