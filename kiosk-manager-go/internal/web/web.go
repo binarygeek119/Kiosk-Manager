@@ -143,7 +143,11 @@ func displaysHandler(w http.ResponseWriter, r *http.Request) {
 		a := db.GetDisplay(screen.Slot)
 		views = append(views, displayView{Output: output, Slot: screen.Slot, Type: a.ContentType, URL: a.URL, Plugin: a.PluginName, Config: a.PluginConfig})
 	}
-	Render(w, "displays.html", map[string]any{"Content": "displays_content", "Title": "Displays", "User": username(r), "Displays": views, "Plugins": db.InstalledPluginNames(), "Message": r.URL.Query().Get("error")})
+	message := r.URL.Query().Get("error")
+	if message == "" && r.URL.Query().Get("saved") == "1" {
+		message = "Display settings saved to the database."
+	}
+	Render(w, "displays.html", map[string]any{"Content": "displays_content", "Title": "Displays", "User": username(r), "Displays": views, "Plugins": db.InstalledPluginNames(), "Message": message})
 }
 
 func pluginsHandler(w http.ResponseWriter, r *http.Request) {
@@ -340,12 +344,15 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 	outputs, _ := displays.Detect()
 	layoutError := applySavedScreenLayout(outputs)
 	var launchError string
-	for i, output := range outputs {
-		suffix := fmt.Sprintf("_%d", i)
+	var saveError string
+	formIndex := 0
+	for _, output := range outputs {
 		screen := db.GetScreen(output.Name)
 		if !screen.Enabled {
 			continue
 		}
+		suffix := fmt.Sprintf("_%d", formIndex)
+		formIndex++
 		setting := db.DisplaySetting{ContentType: r.FormValue("type" + suffix), URL: r.FormValue("url" + suffix), PluginName: r.FormValue("plugin" + suffix), PluginConfig: r.FormValue("config" + suffix)}
 		if setting.ContentType == "" {
 			setting.ContentType = "browser"
@@ -353,15 +360,21 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 		if setting.PluginConfig == "" {
 			setting.PluginConfig = "{}"
 		}
-		db.SaveDisplay(screen.Slot, setting)
+		if err := db.SaveDisplay(screen.Slot, setting); err != nil {
+			saveError = err.Error()
+			continue
+		}
 		if setting.ContentType == "browser" && setting.URL != "" {
 			if err := browser.Start(browser.Display{Slot: screen.Slot, URL: setting.URL, Output: output.Name, Rotation: screen.Rotation, Mode: screen.Resolution}); err != nil {
 				launchError = err.Error()
 			}
 		}
 	}
-	if launchError != "" || layoutError != "" {
+	if saveError != "" || launchError != "" || layoutError != "" {
 		message := launchError
+		if message == "" {
+			message = "database save failed: " + saveError
+		}
 		if message == "" {
 			message = layoutError
 		}
