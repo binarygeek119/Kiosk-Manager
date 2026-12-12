@@ -286,8 +286,41 @@ func ApplyLayout(items []LayoutItem) error {
 		if fallbackErr := applyWaylandLayout(items, widths); fallbackErr == nil {
 			return nil
 		}
+		if fallbackErr := applyKScreenLayout(items, widths); fallbackErr == nil {
+			return nil
+		}
 		if message := strings.TrimSpace(output.String()); message != "" {
-			return fmt.Errorf("xrandr: %s (Wayland fallback unavailable; install wlr-randr or use an X11 session)", message)
+			return fmt.Errorf("xrandr: %s (KDE Wayland fallback unavailable; install kscreen or use an X11 session)", message)
+		}
+		return err
+	}
+	return nil
+}
+
+func applyKScreenLayout(items []LayoutItem, widths []int) error {
+	path, err := exec.LookPath("kscreen-doctor")
+	if err != nil {
+		return err
+	}
+	args := []string{}
+	x := 0
+	for i, item := range items {
+		rotation := map[string]string{"normal": "none", "left": "left", "right": "right", "inverted": "inverted"}[strings.ToLower(item.Rotation)]
+		if rotation == "" {
+			rotation = "none"
+		}
+		args = append(args, "output."+item.Output+".rotation."+rotation, "output."+item.Output+".pos."+strconv.Itoa(x)+",0")
+		if item.Mode != "" && item.Mode != "auto" {
+			args = append(args, "output."+item.Output+".mode."+item.Mode)
+		}
+		x += widths[i]
+	}
+	cmd := exec.Command(path, args...)
+	var output bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &output, &output
+	if err := cmd.Run(); err != nil {
+		if message := strings.TrimSpace(output.String()); message != "" {
+			return fmt.Errorf("kscreen-doctor: %s", message)
 		}
 		return err
 	}
