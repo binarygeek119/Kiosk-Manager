@@ -166,8 +166,8 @@ func ValidateManifest(manifest *Manifest, currentVersion string, allowedCaps map
 		}
 	}
 	for _, app := range manifest.Apps {
-		if app.Name == "" || app.Unit == "" || app.Path == "" {
-			return fmt.Errorf("app name, unit, and path are required")
+		if app.Name == "" || app.Path == "" {
+			return fmt.Errorf("app name and path are required")
 		}
 		if filepath.IsAbs(app.Path) || strings.HasPrefix(filepath.Clean(app.Path), "..") {
 			return fmt.Errorf("app path must be relative: %s", app.Path)
