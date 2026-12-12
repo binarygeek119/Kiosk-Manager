@@ -1,6 +1,7 @@
 package browser
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -86,6 +87,9 @@ func Start(d Display) error {
 		args = append(args, "--no-sandbox", "--disable-setuid-sandbox")
 	}
 	cmd := exec.Command(bin, args...)
+	var output bytes.Buffer
+	cmd.Stdout = &output
+	cmd.Stderr = &output
 	display := os.Getenv("DISPLAY")
 	if display == "" {
 		display = ":0"
@@ -95,13 +99,24 @@ func Start(d Display) error {
 		cmd.Env = append(cmd.Env, "XAUTHORITY="+auth)
 	}
 	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("start %s: %w", bin, err)
+	}
+	waitCh := make(chan error, 1)
+	go func() { waitCh <- cmd.Wait() }()
+	select {
+	case err := <-waitCh:
+		message := strings.TrimSpace(output.String())
+		if message != "" {
+			return fmt.Errorf("%s: %s", err, message)
+		}
 		return err
+	case <-time.After(750 * time.Millisecond):
 	}
 	mu.Lock()
 	processes[d.Slot] = &process{cmd: cmd, url: d.URL, debugPort: port}
 	mu.Unlock()
 	go func() {
-		cmd.Wait()
+		<-waitCh
 		mu.Lock()
 		if p := processes[d.Slot]; p != nil && p.cmd == cmd {
 			delete(processes, d.Slot)
