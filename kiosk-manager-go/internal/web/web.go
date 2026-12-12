@@ -300,8 +300,11 @@ func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
 	items := make([]displays.LayoutItem, 0, len(outputs))
 	for i, output := range outputs {
 		suffix := fmt.Sprintf("_%d", i)
-		screen := db.GetScreen(output.Name)
-		if !screen.Enabled {
+		enabled := r.FormValue("enabled"+suffix) == "on"
+		if err := db.SaveScreen(i+1, output.Name, r.FormValue("mode"+suffix), r.FormValue("rotation"+suffix), r.FormValue("position"+suffix), enabled); err != nil {
+			continue
+		}
+		if !enabled {
 			continue
 		}
 		items = append(items, displays.LayoutItem{
@@ -310,7 +313,6 @@ func screensApplyHandler(w http.ResponseWriter, r *http.Request) {
 			Rotation: r.FormValue("rotation" + suffix),
 			Position: r.FormValue("position" + suffix),
 		})
-		db.SaveScreen(i+1, output.Name, r.FormValue("mode"+suffix), r.FormValue("rotation"+suffix), r.FormValue("position"+suffix), r.FormValue("enabled"+suffix) == "on")
 	}
 	displays.ApplyLayout(items)
 	http.Redirect(w, r, "/screens", http.StatusSeeOther)
