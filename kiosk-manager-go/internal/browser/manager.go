@@ -81,7 +81,7 @@ func Start(d Display) error {
 	port := 9222 + d.Slot
 	args := []string{"--kiosk", "--start-fullscreen", "--no-first-run", "--disable-session-crashed-bubble", "--disable-infobars", "--noerrdialogs", "--remote-debugging-port=" + strconv.Itoa(port), "--user-data-dir=" + profile, "--app=" + d.URL}
 	if strings.Contains(filepath.Base(bin), "kiosk-browser") {
-		args = []string{"--url=" + d.URL, "--slot=" + strconv.Itoa(d.Slot), "--remote-debugging-port=" + strconv.Itoa(port), "--user-data-dir=" + profile}
+		args = []string{"--url=" + d.URL, "--slot=" + strconv.Itoa(d.Slot), "--rotation=" + d.Rotation, "--remote-debugging-port=" + strconv.Itoa(port), "--user-data-dir=" + profile}
 	}
 	if os.Geteuid() == 0 {
 		args = append(args, "--no-sandbox", "--disable-setuid-sandbox")

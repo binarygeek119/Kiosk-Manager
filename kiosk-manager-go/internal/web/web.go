@@ -345,7 +345,7 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		db.SaveDisplay(screen.Slot, setting)
 		if setting.ContentType == "browser" && setting.URL != "" {
-			if err := browser.Start(browser.Display{Slot: screen.Slot, URL: setting.URL, Output: output.Name}); err != nil {
+			if err := browser.Start(browser.Display{Slot: screen.Slot, URL: setting.URL, Output: output.Name, Rotation: screen.Rotation, Mode: screen.Resolution}); err != nil {
 				launchError = err.Error()
 			}
 		}
