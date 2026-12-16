@@ -300,9 +300,10 @@ func loginHandler(w http.ResponseWriter, r *http.Request) {
 		r.ParseForm()
 		user := r.FormValue("username")
 		pass := r.FormValue("password")
+		remember := r.FormValue("remember") == "on"
 		_, hash, err := db.GetUser(user)
 		if err == nil && auth.CheckPassword(hash, pass) {
-			auth.CreateSession(w, user)
+			auth.CreateSession(w, user, remember)
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		}
@@ -344,7 +345,7 @@ func setupHandler(w http.ResponseWriter, r *http.Request) {
 			Render(w, "setup.html", map[string]any{"Error": "Failed to create user"})
 			return
 		}
-		auth.CreateSession(w, user)
+		auth.CreateSession(w, user, true)
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}

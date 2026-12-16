@@ -66,22 +66,32 @@ func ValidatePassword(username, pw string) error {
 	return nil
 }
 
-func CreateSession(w http.ResponseWriter, username string) {
-	exp := time.Now().Add(8 * time.Hour).Unix()
+func CreateSession(w http.ResponseWriter, username string, remember bool) {
+	var duration time.Duration
+	if remember {
+		duration = 6 * time.Hour
+	} else {
+		duration = 1 * time.Hour
+	}
+	exp := time.Now().Add(duration).Unix()
 	payload := fmt.Sprintf("%s|%d", username, exp)
 	mac := hmac.New(sha256.New, sessionKey)
 	mac.Write([]byte(payload))
 	sig := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 	token := base64.RawURLEncoding.EncodeToString([]byte(payload)) + "." + sig
-	http.SetCookie(w, &http.Cookie{
+	cookie := &http.Cookie{
 		Name:     "km_session",
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
-		Expires:  time.Now().Add(8 * time.Hour),
-	})
+	}
+	if remember {
+		cookie.Expires = time.Now().Add(duration)
+		cookie.MaxAge = int(duration.Seconds())
+	}
+	http.SetCookie(w, cookie)
 }
 
 func UsernameFromRequest(r *http.Request) (string, bool) {
