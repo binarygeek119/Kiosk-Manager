@@ -247,7 +247,7 @@ func AddPluginRepository(name, url string) error {
 	return err
 }
 func DeletePluginRepository(id int) error {
-	_, err := DB.Exec(`DELETE FROM plugin_repositories WHERE id=? AND name != 'Official'`, id)
+	_, err := DB.Exec(`DELETE FROM plugin_repositories WHERE id=?`, id)
 	return err
 }
 

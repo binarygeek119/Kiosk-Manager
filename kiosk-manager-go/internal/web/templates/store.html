@@ -11,7 +11,7 @@
 </form>
 {{range .Repositories}}
 <div style="margin:.5rem 0"><strong>{{.Name}}</strong> — {{.URL}}
-{{if ne .Name "Official"}}<form method="post" action="/store/repository/delete" style="display:inline;margin-left:.5rem"><input type="hidden" name="id" value="{{.ID}}"/><button type="submit" class="danger">Remove</button></form>{{end}}
+<form method="post" action="/store/repository/delete" style="display:inline;margin-left:.5rem"><input type="hidden" name="id" value="{{.ID}}"/><button type="submit" class="danger">Remove</button></form>
 </div>
 {{end}}
 </div>
