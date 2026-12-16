@@ -180,6 +180,17 @@ func StopPlugin(name string) {
 	}
 }
 
+func StopAllPlugins() {
+	mu.Lock()
+	defer mu.Unlock()
+	for name := range running {
+		if p := running[name]; p != nil && p.Cmd != nil && p.Cmd.Process != nil {
+			p.Cmd.Process.Kill()
+		}
+		delete(running, name)
+	}
+}
+
 func IsRunning(name string) bool {
 	mu.Lock()
 	defer mu.Unlock()

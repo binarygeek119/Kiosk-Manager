@@ -575,6 +575,7 @@ func displaysStopHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	browser.StopAll()
+	kmplugins.StopAllPlugins()
 	http.Redirect(w, r, "/displays", http.StatusSeeOther)
 }
 
