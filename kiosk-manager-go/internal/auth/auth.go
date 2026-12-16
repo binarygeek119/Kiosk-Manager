@@ -67,10 +67,8 @@ func ValidatePassword(username, pw string) error {
 }
 
 func CreateSession(w http.ResponseWriter, username string, remember bool) {
-	var duration time.Duration
-	if remember {
-		duration = 6 * time.Hour
-	} else {
+	duration := 6 * time.Hour
+	if !remember {
 		duration = 1 * time.Hour
 	}
 	exp := time.Now().Add(duration).Unix()
@@ -79,19 +77,16 @@ func CreateSession(w http.ResponseWriter, username string, remember bool) {
 	mac.Write([]byte(payload))
 	sig := base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 	token := base64.RawURLEncoding.EncodeToString([]byte(payload)) + "." + sig
-	cookie := &http.Cookie{
+	http.SetCookie(w, &http.Cookie{
 		Name:     "km_session",
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
-	}
-	if remember {
-		cookie.Expires = time.Now().Add(duration)
-		cookie.MaxAge = int(duration.Seconds())
-	}
-	http.SetCookie(w, cookie)
+		Expires:  time.Now().Add(duration),
+		MaxAge:   int(duration.Seconds()),
+	})
 }
 
 func UsernameFromRequest(r *http.Request) (string, bool) {
