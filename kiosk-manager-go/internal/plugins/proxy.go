@@ -68,6 +68,9 @@ func ProxyRoute(w http.ResponseWriter, r *http.Request, name, op string) {
 		return
 	}
 	target := fmt.Sprintf("http://127.0.0.1:%d/%s", p.Port, strings.TrimPrefix(op, "/"))
+	if r.URL.RawQuery != "" {
+		target += "?" + r.URL.RawQuery
+	}
 	request, _ := http.NewRequestWithContext(r.Context(), r.Method, target, r.Body)
 	request.Header = r.Header.Clone()
 	request.Header.Set("kiosk-token", p.Token)
