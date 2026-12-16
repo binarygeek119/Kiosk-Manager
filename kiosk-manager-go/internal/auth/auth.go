@@ -69,7 +69,7 @@ func ValidatePassword(username, pw string) error {
 func CreateSession(w http.ResponseWriter, username string, remember bool) {
 	duration := 6 * time.Hour
 	if !remember {
-		duration = 1 * time.Hour
+		duration = 6 * time.Hour
 	}
 	exp := time.Now().Add(duration).Unix()
 	payload := fmt.Sprintf("%s|%d", username, exp)
@@ -83,7 +83,6 @@ func CreateSession(w http.ResponseWriter, username string, remember bool) {
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   false,
-		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Now().Add(duration),
 		MaxAge:   int(duration.Seconds()),
 	})
