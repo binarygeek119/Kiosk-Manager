@@ -472,6 +472,8 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		suffix := fmt.Sprintf("_%d", formIndex)
 		formIndex++
+		// capture previous setting so we can stop stale content
+		prev := db.GetDisplay(screen.Slot)
 		setting := db.DisplaySetting{ContentType: r.FormValue("type" + suffix), URL: r.FormValue("url" + suffix), PluginName: r.FormValue("plugin" + suffix), PluginConfig: r.FormValue("config" + suffix)}
 		if setting.ContentType == "" {
 			setting.ContentType = "browser"
@@ -482,6 +484,13 @@ func displaysSaveHandler(w http.ResponseWriter, r *http.Request) {
 		if err := db.SaveDisplay(screen.Slot, setting); err != nil {
 			saveError = err.Error()
 			continue
+		}
+		// stop previous content if type or target changed
+		if prev.ContentType == "browser" && (setting.ContentType != "browser" || prev.URL != setting.URL) {
+			browser.Stop(screen.Slot)
+		}
+		if prev.ContentType == "plugin" && prev.PluginName != "" && (setting.ContentType != "plugin" || prev.PluginName != setting.PluginName) {
+			kmplugins.StopPlugin(prev.PluginName)
 		}
 		if setting.ContentType == "browser" && setting.URL != "" {
 			if err := browser.Start(browser.Display{Slot: screen.Slot, URL: setting.URL, Output: output.Name, Rotation: screen.Rotation, Mode: screen.Resolution}); err != nil {
