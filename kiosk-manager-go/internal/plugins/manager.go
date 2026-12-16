@@ -178,6 +178,9 @@ func StopPlugin(name string) {
 		}
 		delete(running, name)
 	}
+	if name == "screenstage-2" {
+		exec.Command("pkill", "-f", "screenstage-display").Run()
+	}
 }
 
 func StopAllPlugins() {
@@ -189,6 +192,8 @@ func StopAllPlugins() {
 		}
 		delete(running, name)
 	}
+	// also kill any spawned display windows (e.g. screenstage-display)
+	exec.Command("pkill", "-f", "screenstage-display").Run()
 }
 
 func IsRunning(name string) bool {
