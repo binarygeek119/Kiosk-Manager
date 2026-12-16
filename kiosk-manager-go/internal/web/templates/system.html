@@ -2,8 +2,28 @@
 <div class="card">
 <h1>System</h1>
 <p>System information and controls.</p>
+<div id="sysinfo" style="margin:1rem 0"></div>
 <form method="post" action="/system/reboot"><button type="submit">Reboot</button></form>
 <form method="post" action="/system/shutdown"><button type="submit">Shutdown</button></form>
 <form method="post" action="/system/kill"><button type="submit">Kill App</button></form>
 </div>
+<script>
+(async function(){
+  try {
+    const res = await fetch('/plugins/system-info/proxy/api/info');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data.ok) return;
+    const d = data.result;
+    const el = document.getElementById('sysinfo');
+    el.innerHTML = '<h3>System Info (system-info plugin)</h3>' +
+      '<p><strong>Hostname:</strong> ' + (d.hostname||'-') + ' | <strong>OS:</strong> ' + (d.os||'-') + ' / ' + (d.arch||'-') + ' | <strong>Kernel:</strong> ' + (d.kernel||'-') + ' | <strong>Uptime:</strong> ' + (d.uptime||'-') + '</p>' +
+      '<p><strong>CPU:</strong> ' + ((d.cpu||{}).model||'-') + ' (' + ((d.cpu||{}).cores||'-') + ' cores) - ' + (((d.cpu||{}).usage_percent||0)).toFixed(1) + '% | <strong>Load:</strong> ' + ((d.cpu||{}).loadavg||'-') + '</p>' +
+      '<p><strong>GPU:</strong> ' + ((d.gpu||[]).map(g=>g.device).join(', ')||'-') + '</p>' +
+      '<p><strong>RAM:</strong> ' + (((d.ram||{}).mem||{}).used_gb||'-') + ' / ' + (((d.ram||{}).mem||{}).total_gb||'-') + ' GB (' + (((d.ram||{}).mem||{}).used_percent||0).toFixed(1) + '%)</p>' +
+      '<p><strong>Storage:</strong> ' + ((d.storage||[]).map(s=>s.device+' '+s.used_gb+'/'+s.size_gb+'GB ('+s.used_percent+'%)').join(', ')||'-') + '</p>' +
+      '<p><strong>Docker:</strong> ' + (((d.docker||{}).error)?'Unavailable':'Running') + ' | <strong>Updates:</strong> ' + ((d.updates||{}).total||0) + '</p>';
+  } catch(e) { console.error(e); }
+})();
+</script>
 {{end}}
