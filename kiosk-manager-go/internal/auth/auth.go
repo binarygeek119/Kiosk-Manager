@@ -67,10 +67,8 @@ func ValidatePassword(username, pw string) error {
 }
 
 func CreateSession(w http.ResponseWriter, username string, remember bool) {
+	_ = remember
 	duration := 6 * time.Hour
-	if !remember {
-		duration = 6 * time.Hour
-	}
 	exp := time.Now().Add(duration).Unix()
 	payload := fmt.Sprintf("%s|%d", username, exp)
 	mac := hmac.New(sha256.New, sessionKey)
