@@ -66,7 +66,11 @@ func guard(next http.HandlerFunc) http.HandlerFunc {
 			http.Redirect(w, r, "/setup", http.StatusSeeOther)
 			return
 		}
-		auth.RequireAuth(next)(w, r)
+		if _, ok := auth.UsernameFromRequest(r); !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		next(w, r)
 	}
 }
 
