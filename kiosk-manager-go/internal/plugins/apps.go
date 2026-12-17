@@ -66,6 +66,7 @@ func appUnit(plugin string, app sdk.App) (string, error) {
 	if _, err := os.Stat(path); err != nil {
 		return "", err
 	}
+	labelExecutable(path)
 	rotation := db.ScreenRotation(app.Screen)
 	config := ConfigDir()
 	wantedBy := app.WantedBy
@@ -92,6 +93,25 @@ Environment=DISPLAY=%s
 	}
 	content += fmt.Sprintf("ExecStart=%s\nRestart=always\nRestartSec=3\n\n[Install]\nWantedBy=%s\n", path, wantedBy)
 	return content, nil
+}
+
+func labelExecutable(path string) {
+	// Fedora SELinux labels /var/lib content as data and denies systemd from
+	// executing plugin binaries. Prefer a persistent fcontext rule and fall
+	// back to chcon when semanage is not installed.
+	if semanage, err := exec.LookPath("semanage"); err == nil {
+		pattern := path
+		if err := exec.Command(semanage, "fcontext", "-a", "-t", "bin_t", pattern).Run(); err != nil {
+			exec.Command(semanage, "fcontext", "-m", "-t", "bin_t", pattern).Run()
+		}
+		if restorecon, err := exec.LookPath("restorecon"); err == nil {
+			exec.Command(restorecon, "-v", path).Run()
+			return
+		}
+	}
+	if chcon, err := exec.LookPath("chcon"); err == nil {
+		exec.Command(chcon, "--type", "bin_t", path).Run()
+	}
 }
 
 func systemctl(args ...string) error { return exec.Command("systemctl", args...).Run() }

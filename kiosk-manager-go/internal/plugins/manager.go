@@ -97,6 +97,7 @@ func StartPlugin(name string) error {
 		bin = filepath.Join(dir, name)
 		entry = name
 	}
+	labelExecutable(bin)
 	// ensure executable bit is set for packaged binaries
 	os.Chmod(bin, 0755)
 	token := randomToken()
@@ -209,7 +210,9 @@ func RestartPlugin(name string) error { StopPlugin(name); return StartPlugin(nam
 
 func Uninstall(name string) error {
 	StopPlugin(name)
-	if manifest, err := InstalledManifest(name); err == nil { RemoveAppUnits(name, manifest) }
+	if manifest, err := InstalledManifest(name); err == nil {
+		RemoveAppUnits(name, manifest)
+	}
 	if err := os.RemoveAll(filepath.Join(PluginDir(), name)); err != nil {
 		return err
 	}
