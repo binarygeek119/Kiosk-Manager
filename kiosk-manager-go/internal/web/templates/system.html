@@ -2,6 +2,15 @@
 <div class="card">
 <h1>System</h1>
 <p>System information and controls.</p>
+{{if .Message}}<p class="success">{{.Message}}</p>{{end}}
+{{if .Error}}<p class="error">{{.Error}}</p>{{end}}
+<div class="card"><h2>Change Password</h2>
+<form method="post" action="/system/password">
+<label>Current password</label><input type="password" name="current_password" required/>
+<label>New password</label><input type="password" name="new_password" required/>
+<label>Confirm new password</label><input type="password" name="confirm_password" required/>
+<button type="submit">Change Password</button>
+</form></div>
 <div id="sysinfo" style="margin:1rem 0"></div>
 <div style="display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0">
 <form method="post" action="/system/reboot" style="display:inline"><button type="submit">Reboot</button></form>

@@ -107,6 +107,7 @@ func Routes(mux *http.ServeMux) {
 	mux.HandleFunc("/system/reboot", guard(systemActionHandler))
 	mux.HandleFunc("/system/shutdown", guard(systemActionHandler))
 	mux.HandleFunc("/system/kill", guard(systemActionHandler))
+	mux.HandleFunc("/system/password", guard(passwordHandler))
 	mux.HandleFunc("/about", guard(aboutHandler))
 }
 
@@ -287,7 +288,44 @@ func updatesHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func systemHandler(w http.ResponseWriter, r *http.Request) {
-	Render(w, "system.html", map[string]any{"Content": "system_content", "Title": "System", "User": username(r)})
+	Render(w, "system.html", map[string]any{"Content": "system_content", "Title": "System", "User": username(r), "Message": r.URL.Query().Get("message"), "Error": r.URL.Query().Get("error")})
+}
+
+func passwordHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.NotFound(w, r)
+		return
+	}
+	username, ok := auth.UsernameFromRequest(r)
+	if !ok {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+	r.ParseForm()
+	current, next, confirm := r.FormValue("current_password"), r.FormValue("new_password"), r.FormValue("confirm_password")
+	_, hash, err := db.GetUser(username)
+	if err != nil || !auth.CheckPassword(hash, current) {
+		http.Redirect(w, r, "/system?error="+url.QueryEscape("Current password is incorrect."), http.StatusSeeOther)
+		return
+	}
+	if next != confirm {
+		http.Redirect(w, r, "/system?error="+url.QueryEscape("New passwords do not match."), http.StatusSeeOther)
+		return
+	}
+	if err := auth.ValidatePassword(username, next); err != nil {
+		http.Redirect(w, r, "/system?error="+url.QueryEscape(err.Error()), http.StatusSeeOther)
+		return
+	}
+	newHash, err := auth.HashPassword(next)
+	if err != nil {
+		http.Redirect(w, r, "/system?error="+url.QueryEscape("Could not hash password."), http.StatusSeeOther)
+		return
+	}
+	if err := db.ChangePassword(username, newHash); err != nil {
+		http.Redirect(w, r, "/system?error="+url.QueryEscape("Could not save password."), http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, "/system?message="+url.QueryEscape("Password changed successfully."), http.StatusSeeOther)
 }
 
 func aboutHandler(w http.ResponseWriter, r *http.Request) {

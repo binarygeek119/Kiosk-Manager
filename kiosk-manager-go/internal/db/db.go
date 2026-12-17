@@ -137,6 +137,11 @@ func GetUser(username string) (int, string, error) {
 	return id, hash, nil
 }
 
+func ChangePassword(username, hash string) error {
+	_, err := DB.Exec(`UPDATE users SET password_hash=? WHERE username=?`, hash, username)
+	return err
+}
+
 func Setting(key string) string {
 	var v string
 	DB.QueryRow("SELECT value FROM settings WHERE key = ?", key).Scan(&v)
@@ -339,7 +344,9 @@ func GetScreen(name string) ScreenSetting {
 
 func ScreenRotation(slot int) string {
 	var rotation string
-	if DB.QueryRow(`SELECT rotation FROM screens WHERE slot=? ORDER BY id DESC LIMIT 1`, slot).Scan(&rotation) != nil || rotation == "" { return "normal" }
+	if DB.QueryRow(`SELECT rotation FROM screens WHERE slot=? ORDER BY id DESC LIMIT 1`, slot).Scan(&rotation) != nil || rotation == "" {
+		return "normal"
+	}
 	return rotation
 }
 
