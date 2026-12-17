@@ -195,16 +195,19 @@ func SaveDisplay(slot int, setting DisplaySetting) error {
 }
 
 func InstalledPluginNames() []string {
-	rows, err := DB.Query(`SELECT name FROM plugins WHERE enabled=1 ORDER BY name`)
+	rows, err := DB.Query(`SELECT name, manifest_json FROM plugins WHERE enabled=1 ORDER BY name`)
 	if err != nil {
 		return nil
 	}
 	defer rows.Close()
 	var names []string
 	for rows.Next() {
-		var name string
-		if rows.Scan(&name) == nil {
-			names = append(names, name)
+		var name, manifest string
+		if rows.Scan(&name, &manifest) == nil {
+			// Only include plugins that support display assignment (have spawn-displays route)
+			if strings.Contains(manifest, "spawn-displays") {
+				names = append(names, name)
+			}
 		}
 	}
 	return names
