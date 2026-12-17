@@ -26,6 +26,12 @@ type Manifest struct {
 }
 
 func FetchManifest(url string) ([]Plugin, error) {
+	if strings.Contains(url, "github.com/") && strings.Contains(url, "/blob/") {
+		parts := strings.Split(strings.TrimPrefix(url, "https://github.com/"), "/")
+		if len(parts) >= 5 {
+			url = "https://github.com/" + parts[0] + "/" + parts[1] + "/raw/refs/heads/" + parts[3] + "/" + strings.Join(parts[4:], "/")
+		}
+	}
 	if !strings.HasSuffix(url, ".json") {
 		if isGitHubRepo(url) {
 			url = toRawManifest(url)
